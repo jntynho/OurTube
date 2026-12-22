@@ -158,18 +158,18 @@ fun LiquidBottomTabs(
     focusRequester: androidx.compose.ui.focus.FocusRequester? = null,
     content: @Composable RowScope.() -> Unit
 ) {
-    val isLightTheme = !isDarkSurface && !isSystemInDarkTheme() && ThemeSettings.mode != "dark" && ThemeSettings.mode != "amoled"
+    val isLightTheme = !isDarkSurface && !isDarkTheme()
     val isAmoled = ThemeSettings.mode == "amoled"
     val accentColor =
-        if (isLightTheme) Color(0xFF0088FF)
-        else Color(0xFF0091FF)
+        if (isLightTheme) Color(0xFF007AFF)
+        else Color(0xFF0A84FF)
     val glassSupported = GlassQuality.effectsSupported
-    val solidContainer = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surfaceContainer
+    val solidContainer = if (isAmoled) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest
     val containerColor = when {
         !glassSupported -> solidContainer
-        isAmoled -> Color(0xFF000000).copy(0.45f)
-        isLightTheme -> Color(0xFFFAFAFA).copy(0.4f)
-        else -> Color(0xFF121212).copy(0.4f)
+        isAmoled -> Color(0xFF000000).copy(0.48f)
+        isLightTheme -> Color(0xFFFFFFFF).copy(0.58f)
+        else -> Color(0xFF141418).copy(0.46f)
     }
 
     val tabsBackdrop = rememberLayerBackdrop()
@@ -532,8 +532,13 @@ fun RowScope.LiquidNavTab(
     isDarkSurface: Boolean = false,
     onClick: () -> Unit
 ) {
-    val isLightTheme = !isDarkSurface && !isSystemInDarkTheme() && ThemeSettings.mode != "dark" && ThemeSettings.mode != "amoled"
-    val contentColor = if (isLightTheme) Color.Black else Color.White
+    val isLightTheme = !isDarkSurface && !isDarkTheme()
+    val baseColor = if (isLightTheme) Color(0xFF1C1C1E) else Color.White
+    val contentColor = when {
+        isDarkSurface -> if (selected) Color.White else Color.White.copy(alpha = 0.72f)
+        selected -> MaterialTheme.colorScheme.primary
+        else -> baseColor.copy(alpha = 0.68f)
+    }
     val active = tab == Tab.Downloads && Downloads.busy
 
     LiquidBottomTab(onClick = onClick) {

@@ -1238,7 +1238,7 @@ fun BitChordMusicPlayer(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        "YTX MUSIC",
+                        "OURTUBE MUSIC",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,

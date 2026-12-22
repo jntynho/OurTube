@@ -6,6 +6,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -238,34 +239,38 @@ fun HeaderActions(onSearch: () -> Unit, onAccount: () -> Unit) {
 fun AccountAction(onClick: () -> Unit) {
     val profile = Account.profile
     val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
     val backdrop = LocalGlassBackdrop.current
     val glass = if (backdrop != null) {
         Modifier.liquidGlass(
             backdrop,
             glassSpec(
                 shape = CircleShape,
-                tint = c.surfaceContainerHighest.copy(alpha = 0.46f),
+                tint = c.surfaceContainerLowest.copy(alpha = if (dark) 0.42f else 0.62f),
                 blur = 20.dp,
-                refractionHeight = 12.dp,
-                refractionAmount = 18.dp,
+                refractionHeight = 10.dp,
+                refractionAmount = 16.dp,
             ),
         )
     } else {
-        Modifier.background(c.surfaceContainerHigh)
+        Modifier
+            .clip(CircleShape)
+            .background(c.surfaceContainerLowest)
+            .border(0.75.dp, c.outlineVariant.copy(alpha = 0.6f), CircleShape)
     }
     if (profile == null) {
         Box(
-            Modifier.size(42.dp).pressable(onClick = onClick).clip(CircleShape).then(glass),
+            Modifier.size(40.dp).pressable(onClick = onClick).then(glass),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Rounded.AccountCircle, "Sign in", tint = c.onSurface, modifier = Modifier.size(23.dp))
+            Icon(Icons.Rounded.AccountCircle, "Sign in", tint = c.onSurface, modifier = Modifier.size(22.dp))
         }
     } else {
         Box(
-            Modifier.size(46.dp).pressable(onClick = onClick).clip(CircleShape).then(glass).padding(4.dp),
+            Modifier.size(42.dp).pressable(onClick = onClick).then(glass).padding(3.dp),
             contentAlignment = Alignment.Center,
         ) {
-            ChannelAvatar(profile.avatar, profile.name, size = 38)
+            ChannelAvatar(profile.avatar, profile.name, size = 36)
         }
     }
 }

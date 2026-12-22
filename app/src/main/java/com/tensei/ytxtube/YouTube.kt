@@ -443,7 +443,7 @@ object YouTube {
 
         is ContentNotAvailableException ->
             if (t.message.orEmpty().contains("member", ignoreCase = true) || t is org.schabi.newpipe.extractor.exceptions.PaidContentException)
-                "This is a members-only video. YTXTube can't play members-only videos yet."
+                "This is a members-only video. OurTube can't play members-only videos yet."
             else "This video isn't available."
         is ReCaptchaException -> "YouTube is rate-limiting requests right now. Try again in a minute."
         is SessionRejectedException -> "YouTube rejected the session. Sign out and sign in again."

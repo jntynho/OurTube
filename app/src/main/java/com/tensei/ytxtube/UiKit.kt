@@ -115,20 +115,20 @@ fun ScreenHeader(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = ScreenHeaderHorizontal, vertical = 8.dp),
+            .padding(horizontal = ScreenHeaderHorizontal, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (brandMark) {
             BrandMark()
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(10.dp))
         }
         Text(
             text = title,
             modifier = Modifier.weight(1f),
             fontFamily = RoundedHeavy,
             fontWeight = FontWeight.Bold,
-            fontSize = 22.sp,
-            letterSpacing = (-0.5).sp,
+            fontSize = 25.sp,
+            letterSpacing = (-0.55).sp,
             maxLines = 1,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
@@ -146,11 +146,11 @@ fun BackScreenHeader(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = ScreenHeaderHorizontal, vertical = 6.dp),
+            .padding(horizontal = ScreenHeaderHorizontal, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CircleAction(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         content()
     }
 }
@@ -160,19 +160,38 @@ fun BrandMark() {
     Image(
         painter = painterResource(R.drawable.ic_brand),
         contentDescription = null,
-        modifier = Modifier.size(26.dp),
+        modifier = Modifier
+            .size(30.dp)
+            .clip(RoundedCornerShape(9.dp)),
     )
 }
 
 @Composable
 fun CircleAction(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
+    val backdrop = LocalGlassBackdrop.current
+    val surfaceMod = if (backdrop != null) {
+        Modifier.liquidGlass(
+            backdrop,
+            glassSpec(
+                shape = CircleShape,
+                tint = c.surfaceContainerLowest.copy(alpha = if (isDarkTheme()) 0.42f else 0.62f),
+                blur = 20.dp,
+                refractionHeight = 10.dp,
+                refractionAmount = 16.dp,
+            ),
+        )
+    } else {
+        Modifier
+            .clip(CircleShape)
+            .background(c.surfaceContainerLowest)
+            .border(0.75.dp, c.outlineVariant.copy(alpha = 0.6f), CircleShape)
+    }
     Box(
         modifier = Modifier
-            .size(38.dp)
+            .size(40.dp)
             .pressable(onClick = onClick)
-            .clip(CircleShape)
-            .background(c.surfaceContainerHigh),
+            .then(surfaceMod),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription, tint = c.onSurface, modifier = Modifier.size(20.dp))
@@ -185,9 +204,9 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         text = text,
         modifier = modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 10.dp),
         fontFamily = RoundedHeavy,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 21.sp,
-        letterSpacing = (-0.6).sp,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 19.sp,
+        letterSpacing = (-0.35).sp,
     )
 }
 
@@ -274,9 +293,9 @@ fun DurationPill(seconds: Long, modifier: Modifier = Modifier, small: Boolean = 
         val fontSize = if (small) 10.sp else 11.sp
         Row(
             modifier = modifier
-                .clip(RoundedCornerShape(4.dp))
-                .background(Color(0xFFCC0000))
-                .padding(horizontal = if (small) 5.dp else 6.dp, vertical = if (small) 1.5.dp else 2.5.dp),
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFFFF3B30))
+                .padding(horizontal = if (small) 6.dp else 7.dp, vertical = if (small) 2.dp else 3.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -286,25 +305,25 @@ fun DurationPill(seconds: Long, modifier: Modifier = Modifier, small: Boolean = 
                 color = Color.White,
                 fontSize = fontSize,
                 lineHeight = fontSize,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.SemiBold,
             )
         }
         return
     }
     if (seconds <= 0) return
-    val fontSize = if (small) 10.5.sp else 11.5.sp
+    val fontSize = if (small) 10.5.sp else 11.sp
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(Color.Black.copy(alpha = 0.72f))
-            .padding(horizontal = if (small) 5.dp else 6.dp, vertical = if (small) 1.dp else 2.dp),
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.Black.copy(alpha = 0.68f))
+            .padding(horizontal = if (small) 6.dp else 7.dp, vertical = if (small) 2.dp else 3.dp),
     ) {
         Text(
             formatDuration(seconds * 1000),
             color = Color.White,
             fontSize = fontSize,
             lineHeight = fontSize,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
@@ -328,25 +347,25 @@ fun ChannelAvatar(
         (size.dp.value * density.density * 2f).roundToInt().coerceIn(88, 240)
     }
     val model = remember(url, minPx) { url?.let { sharpenChannelAvatarUrl(normalizeChannelAvatarUrl(it), minPx) } }
-    val outer = if (ringSlot) (size + 4).dp else size.dp
+    val outer = if (ringSlot) (size + 6).dp else size.dp
     Box(modifier = Modifier.size(outer), contentAlignment = Alignment.Center) {
         if (selected) {
-            Box(Modifier.fillMaxSize().border(2.dp, Color.White, CircleShape))
+            Box(Modifier.fillMaxSize().border(2.dp, c.primary, CircleShape))
         }
-    Box(
-        modifier = Modifier.size(size.dp).clip(if (url != null) CircleShape else CookieShape).background(c.tertiaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            name.trim().trimStart('@').take(1).uppercase(),
-            color = c.onTertiaryContainer,
-            fontWeight = FontWeight.Black,
-            fontSize = (size * 0.4f).sp,
-        )
-        if (model != null) {
-            AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size.dp))
+        Box(
+            modifier = Modifier.size(size.dp).clip(CircleShape).background(c.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                name.trim().trimStart('@').take(1).uppercase(),
+                color = c.onPrimaryContainer,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = (size * 0.4f).sp,
+            )
+            if (model != null) {
+                AsyncImage(model = model, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size.dp))
+            }
         }
-    }
     }
 }
 
@@ -355,40 +374,56 @@ fun ChannelAvatar(
 fun VideoCard(video: VideoItem, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
     val menu = LocalVideoMenu.current
+    val cardShape = RoundedCornerShape(22.dp)
+    val dark = isDarkTheme()
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(cardShape)
+            .background(if (dark) c.surfaceContainerLow else c.surfaceContainerLowest)
+            .border(
+                width = 0.75.dp,
+                color = c.outlineVariant.copy(alpha = if (dark) 0.55f else 0.7f),
+                shape = cardShape,
+            )
             .prefetchOnPress(video.id)
-            .pressable(pressedScale = 0.98f, onLongClick = { menu(video) }, onClick = onClick)
-            .padding(bottom = 16.dp),
+            .pressable(pressedScale = 0.985f, onLongClick = { menu(video) }, onClick = onClick),
     ) {
-        Box(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 6.dp)) {
             Thumbnail(
                 video.thumbnail,
                 Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-                radius = 0,
+                radius = 16,
                 videoId = video.id,
             )
             DurationPill(video.durationSec, Modifier.align(Alignment.BottomEnd).padding(8.dp), isLive = video.isLive)
-            ResumeBar(video.id, Modifier.align(Alignment.BottomStart))
+            ResumeBar(
+                video.id,
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .clip(CircleShape),
+            )
         }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 12.dp, end = 4.dp, top = 12.dp),
+                .padding(start = 12.dp, end = 6.dp, top = 12.dp, bottom = 14.dp),
             verticalAlignment = Alignment.Top,
         ) {
             val openChannel = LocalChannelOpener.current
             Box(Modifier.pressable(enabled = video.channelUrl != null) { video.channelUrl?.let(openChannel) }) {
-                ChannelAvatar(video.feedAvatar(), video.channel, size = 36)
+                ChannelAvatar(video.feedAvatar(), video.channel, size = 38)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     video.title,
-                    fontWeight = FontWeight.Normal,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
                     lineHeight = 20.sp,
+                    color = c.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -396,7 +431,7 @@ fun VideoCard(video: VideoItem, onClick: () -> Unit, modifier: Modifier = Modifi
                 Text(
                     metaLine(video.channel, video.views, video.uploaded, video.isLive),
                     color = c.onSurfaceVariant,
-                    fontSize = 12.sp,
+                    fontSize = 12.5.sp,
                     lineHeight = 16.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -404,15 +439,16 @@ fun VideoCard(video: VideoItem, onClick: () -> Unit, modifier: Modifier = Modifi
             }
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(36.dp)
+                    .clip(CircleShape)
                     .pressable(onClick = { menu(video) }),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Rounded.MoreVert,
                     contentDescription = "Options",
-                    tint = c.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
+                    tint = c.onSurfaceVariant.copy(alpha = 0.8f),
+                    modifier = Modifier.size(19.dp),
                 )
             }
         }
@@ -428,17 +464,17 @@ fun VideoRow(video: VideoItem, onClick: () -> Unit, trailing: (@Composable () ->
         modifier = Modifier
             .fillMaxWidth()
             .prefetchOnPress(video.id)
-            .pressable(pressedScale = 0.97f, onLongClick = { menu(video) }, onClick = onClick)
-            .padding(vertical = 6.dp),
+            .pressable(pressedScale = 0.98f, onLongClick = { menu(video) }, onClick = onClick)
+            .padding(vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(140.dp)) {
-            Thumbnail(video.thumbnail, Modifier.fillMaxWidth().aspectRatio(16f / 9f), radius = 16)
+            Thumbnail(video.thumbnail, Modifier.fillMaxWidth().aspectRatio(16f / 9f), radius = 14)
             DurationPill(video.durationSec, Modifier.align(Alignment.BottomEnd).padding(6.dp), small = true, isLive = video.isLive)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(video.title, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(video.title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
             val viewsLabel = if (video.isLive) {
                 video.views.takeIf { it >= 0 }?.let { "${formatCount(it)} watching" } ?: "Live"
@@ -449,7 +485,7 @@ fun VideoRow(video: VideoItem, onClick: () -> Unit, trailing: (@Composable () ->
                 listOfNotNull(video.channel.ifBlank { null }, viewsLabel).joinToString(" · "),
                 color = c.onSurfaceVariant,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -463,7 +499,7 @@ fun VideoRow(video: VideoItem, onClick: () -> Unit, trailing: (@Composable () ->
 fun ResumeBar(videoId: String, modifier: Modifier = Modifier) {
     val progress = ResumeStore.progress(videoId) ?: return
     val c = MaterialTheme.colorScheme
-    Box(modifier.fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.45f))) {
+    Box(modifier.fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.4f))) {
         Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(c.primary))
     }
 }
@@ -480,21 +516,38 @@ fun EmptyState(
 ) {
     val c = MaterialTheme.colorScheme
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 48.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 52.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            modifier = Modifier.size(72.dp).clip(SunnyShape).background(c.primaryContainer),
+            modifier = Modifier
+                .size(68.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(c.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = c.onPrimaryContainer, modifier = Modifier.size(32.dp))
+            Icon(icon, contentDescription = null, tint = c.primary, modifier = Modifier.size(30.dp))
         }
         Spacer(Modifier.height(18.dp))
-        Text(title, fontFamily = RoundedHeavy, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Text(body, color = c.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+        Text(
+            title,
+            fontFamily = RoundedHeavy,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 19.sp,
+            textAlign = TextAlign.Center,
+            color = c.onSurface,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            body,
+            color = c.onSurfaceVariant,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            fontWeight = FontWeight.Normal,
+            textAlign = TextAlign.Center,
+        )
         if (action != null) {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(22.dp))
             action()
         }
     }
@@ -506,17 +559,17 @@ fun PillButton(text: String, onClick: () -> Unit, icon: ImageVector? = null) {
     Row(
         modifier = Modifier
             .pressable(onClick = onClick)
-            .height(44.dp)
+            .height(46.dp)
             .clip(CircleShape)
             .background(c.primary)
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
             Icon(icon, null, tint = c.onPrimary, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(7.dp))
         }
-        Text(text, color = c.onPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(text, color = c.onPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
     }
 }
 
@@ -572,7 +625,7 @@ fun ChannelNameWithBadge(
             name,
             modifier = Modifier.weight(1f, fill = false),
             fontFamily = RoundedHeavy,
-            fontWeight = FontWeight.ExtraBold,
+            fontWeight = FontWeight.Bold,
             fontSize = fontSize,
             letterSpacing = letterSpacing,
             maxLines = maxLines,
@@ -580,7 +633,7 @@ fun ChannelNameWithBadge(
         )
         if (verified) {
             Spacer(Modifier.width(5.dp))
-            Icon(Icons.Rounded.Verified, "Verified", Modifier.size(badge), tint = c.onSurfaceVariant)
+            Icon(Icons.Rounded.Verified, "Verified", Modifier.size(badge), tint = c.primary)
         }
     }
 }
@@ -619,28 +672,34 @@ fun metaLine(channel: String, views: Long, uploaded: String?, isLive: Boolean = 
 @Composable
 fun CommunityCard(post: CommunityPost, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
+    val cardShape = RoundedCornerShape(20.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(cardShape)
+            .background(if (dark) c.surfaceContainerLow else c.surfaceContainerLowest)
+            .border(0.75.dp, c.outlineVariant.copy(alpha = if (dark) 0.55f else 0.7f), cardShape)
+            .padding(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ChannelAvatar(post.avatar, post.author, size = 36)
             Spacer(Modifier.width(10.dp))
             Column {
-                Text(post.author, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(post.author, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = c.onSurface)
                 post.published?.let {
                     Text(it, color = c.onSurfaceVariant, fontSize = 12.sp)
                 }
             }
         }
         if (post.text.isNotBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(post.text, fontSize = 14.sp, lineHeight = 20.sp)
+            Spacer(Modifier.height(10.dp))
+            Text(post.text, fontSize = 14.sp, lineHeight = 20.sp, color = c.onSurface)
         }
         if (!post.image.isNullOrBlank()) {
             Spacer(Modifier.height(10.dp))
-            Thumbnail(post.image, Modifier.fillMaxWidth().aspectRatio(16f / 9f), radius = 12)
+            Thumbnail(post.image, Modifier.fillMaxWidth().aspectRatio(16f / 9f), radius = 14)
         }
         if (post.likes != null) {
             Spacer(Modifier.height(10.dp))
@@ -650,7 +709,5 @@ fun CommunityCard(post: CommunityPost, modifier: Modifier = Modifier) {
                 Text(post.likes, color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
         }
-        Spacer(Modifier.height(12.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.outlineVariant.copy(alpha = 0.3f)))
     }
 }
