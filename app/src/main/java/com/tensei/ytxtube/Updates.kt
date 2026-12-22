@@ -92,7 +92,7 @@ internal val RELEASE_NOTES = """
     • Added landscape video gestures switch: Easily turn on or off volume (right edge) and brightness (left edge) vertical swipes in Settings.
     • Adaptive stream quality: Auto resolution adapts to your measured connection speed to prevent buffering on videos and Shorts.
     • Reorganized Settings: Appearance & Theme followed by General with corrected switch text layouts.
-    • Replaced header mark with the official YTXTube app icon.
+    • Replaced header mark with the official OurTube app icon.
 """.trimIndent()
 
 /**
@@ -171,7 +171,7 @@ class UpdateState(private val scope: CoroutineScope) {
     fun install(context: Context) {
         val file = downloaded ?: return
         if (Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
-            error = "Allow installs from YTXTube, then tap Install again."
+            error = "Allow installs from OurTube, then tap Install again."
             runCatching {
                 context.startActivity(
                     Intent(
@@ -201,9 +201,9 @@ class UpdateState(private val scope: CoroutineScope) {
 
     private fun fetchLatest(): UpdateInfo? {
         val request = Request.Builder()
-            .url("https://api.github.com/repos/Koustubh12345/YTXTube/releases/latest")
+            .url("https://api.github.com/repos/jntynho/OurTube/releases/latest")
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "YTXTube/${BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "OurTube/${BuildConfig.VERSION_NAME}")
             .build()
         Net.client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return null
@@ -220,11 +220,11 @@ class UpdateState(private val scope: CoroutineScope) {
                 if (!name.endsWith(".apk", ignoreCase = true)) continue
                 val candidate = asset.optString("browser_download_url")
                 if (candidate.isBlank()) continue
-                if (apkUrl == null || name.equals("YTXTube.apk", ignoreCase = true)) {
+                if (apkUrl == null || name.equals("OurTube.apk", ignoreCase = true)) {
                     apkUrl = candidate
                     size = asset.optLong("size")
                 }
-                if (name.equals("YTXTube.apk", ignoreCase = true)) break
+                if (name.equals("OurTube.apk", ignoreCase = true)) break
             }
             val url = apkUrl ?: return null
             return UpdateInfo(
@@ -243,11 +243,11 @@ class UpdateState(private val scope: CoroutineScope) {
         onProgress: (Float) -> Unit,
     ): File {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-        val target = File(dir, "YTXTube.apk")
+        val target = File(dir, "OurTube.apk")
         if (target.exists()) target.delete()
         val request = Request.Builder()
             .url(update.apkUrl)
-            .header("User-Agent", "YTXTube/${BuildConfig.VERSION_NAME}")
+            .header("User-Agent", "OurTube/${BuildConfig.VERSION_NAME}")
             .build()
         Net.client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) error("HTTP ${response.code}")
@@ -379,7 +379,7 @@ fun UpdateOverlay(state: UpdateState, backdrop: Backdrop) {
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                "YTXTube ${update?.version.orEmpty()}" +
+                                "OurTube ${update?.version.orEmpty()}" +
                                     formatUpdateSize(update?.sizeBytes ?: 0L).let { if (it.isBlank()) "" else " · $it" },
                                 color = c.onSurfaceVariant,
                                 fontSize = 12.5.sp,
@@ -446,7 +446,7 @@ fun UpdateOverlay(state: UpdateState, backdrop: Backdrop) {
                         )
                         Spacer(Modifier.height(7.dp))
                         Text(
-                            "${(state.progress * 100).toInt()}% · downloading YTXTube.apk",
+                            "${(state.progress * 100).toInt()}% · downloading OurTube.apk",
                             color = c.onSurfaceVariant,
                             fontSize = 11.5.sp,
                             fontWeight = FontWeight.Medium,

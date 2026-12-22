@@ -96,19 +96,32 @@ import kotlinx.coroutines.launch
 @Composable
 private fun AnonHomeBanner(onSignIn: () -> Unit, onSearch: () -> Unit) {
     val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
+    val shape = RoundedCornerShape(20.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(c.surfaceContainerLow)
-            .clickable(onClick = onSignIn)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(shape)
+            .background(if (dark) c.surfaceContainerLow else c.surfaceContainerLowest)
+            .border(0.75.dp, c.outlineVariant.copy(alpha = if (dark) 0.5f else 0.7f), shape)
+            .pressable(pressedScale = 0.99f, onClick = onSignIn)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = c.onSurfaceVariant, modifier = Modifier.size(32.dp))
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(c.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = c.primary, modifier = Modifier.size(22.dp))
+        }
         Column(Modifier.weight(1f)) {
-            Text("Sign in for recommendations", fontWeight = FontWeight.Medium, fontSize = 14.sp)
-            Text("Showing popular videos · Tap to personalise", color = c.onSurfaceVariant, fontSize = 12.sp)
+            Text("Sign in to personalize", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = c.onSurface)
+            Text("Sync subscriptions, history & playlists", color = c.onSurfaceVariant, fontSize = 12.sp)
         }
     }
 }
@@ -135,40 +148,37 @@ fun HomeFilterChips(
     onSelect: (HomeFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = isDarkTheme()
-    val isAmoled = ThemeSettings.mode == "amoled"
+    val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
     LazyRow(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(HomeFilter.entries) { filter ->
             val isSelected = filter == selected
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(CircleShape)
                     .background(
-                        when {
-                            isSelected -> if (isDark || isAmoled) Color.White else Color.Black
-                            isAmoled -> Color(0xFF161616)
-                            isDark -> Color(0xFF272727)
-                            else -> Color(0xFFE5E5E5)
-                        }
+                        if (isSelected) c.primary
+                        else if (dark) c.surfaceContainerHigh else c.surfaceContainerLowest,
+                    )
+                    .border(
+                        width = if (isSelected) 0.dp else 0.75.dp,
+                        color = if (isSelected) Color.Transparent else c.outlineVariant.copy(alpha = 0.6f),
+                        shape = CircleShape,
                     )
                     .pressable(pressedScale = 0.94f) { onSelect(filter) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    .padding(horizontal = 15.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     filter.label,
-                    color = when {
-                        isSelected -> if (isDark || isAmoled) Color.Black else Color.White
-                        isDark || isAmoled -> Color.White
-                        else -> Color(0xFF0F0F0F)
-                    },
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    color = if (isSelected) c.onPrimary else c.onSurface,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontSize = 13.5.sp,
                 )
             }
         }
@@ -223,7 +233,7 @@ fun HomeScreen(
         resetKey = scrollToTop to (lib.home.generation to activeFilter),
         header = {
             Column(Modifier.fillMaxWidth()) {
-                ScreenHeader(title = "YTXTube", brandMark = true) { HeaderActions(onSearch, onAccount) }
+                ScreenHeader(title = "OurTube", brandMark = true) { HeaderActions(onSearch, onAccount) }
                 HomeFilterChips(selected = activeFilter, onSelect = { activeFilter = it })
             }
         },
@@ -276,40 +286,37 @@ fun SubFilterChips(
     onSelect: (SubFilter) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = isDarkTheme()
-    val isAmoled = ThemeSettings.mode == "amoled"
+    val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         SubFilter.entries.forEach { filter ->
             val isSelected = filter == selected
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(CircleShape)
                     .background(
-                        when {
-                            isSelected -> if (isDark || isAmoled) Color.White else Color.Black
-                            isAmoled -> Color(0xFF161616)
-                            isDark -> Color(0xFF272727)
-                            else -> Color(0xFFE5E5E5)
-                        }
+                        if (isSelected) c.primary
+                        else if (dark) c.surfaceContainerHigh else c.surfaceContainerLowest,
+                    )
+                    .border(
+                        width = if (isSelected) 0.dp else 0.75.dp,
+                        color = if (isSelected) Color.Transparent else c.outlineVariant.copy(alpha = 0.6f),
+                        shape = CircleShape,
                     )
                     .pressable(pressedScale = 0.94f) { onSelect(filter) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                    .padding(horizontal = 15.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     filter.label,
-                    color = when {
-                        isSelected -> if (isDark || isAmoled) Color.Black else Color.White
-                        isDark || isAmoled -> Color.White
-                        else -> Color(0xFF0F0F0F)
-                    },
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp,
+                    color = if (isSelected) c.onPrimary else c.onSurface,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                    fontSize = 13.5.sp,
                 )
             }
         }
@@ -852,33 +859,35 @@ private fun HistoryCard(video: VideoItem, onClick: () -> Unit) {
 @Composable
 private fun PlaylistTile(playlist: PlaylistRef, modifier: Modifier, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(26.dp)
-    val (icon, tone) = when (playlist.id) {
-        "WL" -> Icons.Rounded.WatchLater to c.primaryContainer
-        "MDL" -> Icons.Rounded.MusicNote to c.tertiaryContainer
-        "LL" -> Icons.Rounded.ThumbUp to c.secondaryContainer
-        "DL" -> Icons.Rounded.Download to c.secondaryContainer
-        else -> Icons.AutoMirrored.Rounded.PlaylistPlay to c.secondaryContainer
+    val dark = isDarkTheme()
+    val shape = RoundedCornerShape(22.dp)
+    val (icon, tone, tint) = when (playlist.id) {
+        "WL" -> Triple(Icons.Rounded.WatchLater, c.primaryContainer, c.primary)
+        "MDL" -> Triple(Icons.Rounded.MusicNote, c.secondaryContainer, c.secondary)
+        "LL" -> Triple(Icons.Rounded.ThumbUp, c.tertiaryContainer, c.tertiary)
+        "DL" -> Triple(Icons.Rounded.Download, c.primaryContainer, c.primary)
+        else -> Triple(Icons.AutoMirrored.Rounded.PlaylistPlay, c.secondaryContainer, c.onSecondaryContainer)
     }
     Column(
         modifier = modifier
-            .height(132.dp)
-            .pressable(pressedScale = 0.97f, onClick = onClick)
+            .height(130.dp)
             .clip(shape)
-            .background(c.surfaceContainerLow)
+            .background(if (dark) c.surfaceContainerLow else c.surfaceContainerLowest)
+            .border(0.75.dp, c.outlineVariant.copy(alpha = if (dark) 0.5f else 0.7f), shape)
+            .pressable(pressedScale = 0.97f, onClick = onClick)
             .padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         if (playlist.thumbnail != null) {
             Thumbnail(playlist.thumbnail, Modifier.size(width = 72.dp, height = 44.dp), radius = 12)
         } else {
-            Box(Modifier.size(52.dp).clip(CookieShape).background(tone), contentAlignment = Alignment.Center) {
-                Icon(icon, null, tint = contentColorFor(tone))
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(tone), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = tint, modifier = Modifier.size(23.dp))
             }
         }
         Column {
-            Text(playlist.title, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            playlist.subtitle?.let { Text(it, color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+            Text(playlist.title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = c.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            playlist.subtitle?.let { Text(it, color = c.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Normal, maxLines = 1) }
         }
     }
 }
@@ -1081,28 +1090,29 @@ fun SearchScreen(
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .height(44.dp)
                         .clip(CircleShape)
-                        .background(c.surfaceContainerHigh)
-                        .padding(start = 16.dp, end = 4.dp),
+                        .background(if (isDarkTheme()) c.surfaceContainerHigh else c.surfaceContainerLowest)
+                        .border(0.75.dp, c.outlineVariant.copy(alpha = 0.6f), CircleShape)
+                        .padding(start = 15.dp, end = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.Search, null, tint = c.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                    Icon(Icons.Rounded.Search, null, tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Box(Modifier.weight(1f)) {
                         if (state.query.isEmpty()) {
                             Text(
-                                "Search YouTube",
-                                color = c.onSurfaceVariant,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold,
+                                "Search OurTube",
+                                color = c.onSurfaceVariant.copy(alpha = 0.8f),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Normal,
                             )
                         }
                         BasicTextField(
                             value = state.query,
                             onValueChange = state::updateQuery,
                             singleLine = true,
-                            textStyle = TextStyle(color = c.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                            textStyle = TextStyle(color = c.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium),
                             cursorBrush = SolidColor(c.primary),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { submit() }, onDone = { submit() }),

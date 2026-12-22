@@ -115,7 +115,7 @@ fun CollapsingHeaderLayout(
 
                     alpha = if (headerPx > 0) 1f - 0.5f * (-offset.value / headerPx).coerceIn(0f, 1f) else 1f
                 }
-                .background(c.surface),
+                .background(c.surface.copy(alpha = 0.96f)),
         ) {
             CompositionLocalProvider(LocalGlassBackdrop provides headerBackdrop) { header() }
         }
@@ -123,7 +123,7 @@ fun CollapsingHeaderLayout(
 }
 
 
-const val VignetteAlpha = 0.76f
+const val VignetteAlpha = 0.62f
 
 
 

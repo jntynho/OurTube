@@ -38,29 +38,46 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 
 val ExpressiveShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
     medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
-
-
-
-
 val AppRoundedHeavy = FontFamily(
-    Font(DeviceFontFamilyName("sans-serif-rounded"), weight = FontWeight.ExtraBold),
     Font(DeviceFontFamilyName("sans-serif-rounded"), weight = FontWeight.Bold),
-    Font(DeviceFontFamilyName("sans-serif"), weight = FontWeight.ExtraBold),
+    Font(DeviceFontFamilyName("sans-serif-rounded"), weight = FontWeight.SemiBold),
+    Font(DeviceFontFamilyName("sans-serif-rounded"), weight = FontWeight.Medium),
     Font(DeviceFontFamilyName("sans-serif"), weight = FontWeight.Bold),
+    Font(DeviceFontFamilyName("sans-serif"), weight = FontWeight.SemiBold),
+    Font(DeviceFontFamilyName("sans-serif"), weight = FontWeight.Medium),
 )
 
 val RoundedHeavy: FontFamily
     get() = if (ThemeSettings.useSystemFont) FontFamily.Default else AppRoundedHeavy
+
+private fun calmTypography(family: FontFamily): Typography {
+    val base = Typography()
+    return base.copy(
+        displayLarge = base.displayLarge.copy(fontFamily = family, letterSpacing = (-0.5).sp),
+        headlineLarge = base.headlineLarge.copy(fontFamily = family, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp),
+        headlineMedium = base.headlineMedium.copy(fontFamily = family, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
+        titleLarge = base.titleLarge.copy(fontFamily = family, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.25).sp),
+        titleMedium = base.titleMedium.copy(fontFamily = family, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.15).sp),
+        titleSmall = base.titleSmall.copy(fontFamily = family, fontWeight = FontWeight.Medium),
+        bodyLarge = base.bodyLarge.copy(fontFamily = family, letterSpacing = 0.sp),
+        bodyMedium = base.bodyMedium.copy(fontFamily = family, letterSpacing = 0.sp),
+        bodySmall = base.bodySmall.copy(fontFamily = family, letterSpacing = 0.sp),
+        labelLarge = base.labelLarge.copy(fontFamily = family, fontWeight = FontWeight.SemiBold),
+        labelMedium = base.labelMedium.copy(fontFamily = family, fontWeight = FontWeight.Medium, letterSpacing = 0.3.sp),
+        labelSmall = base.labelSmall.copy(fontFamily = family, fontWeight = FontWeight.Medium),
+    )
+}
 
 
 
@@ -454,7 +471,7 @@ object ThemeSettings {
 
     fun init(context: Context) {
         val p = context.getSharedPreferences("appearance", Context.MODE_PRIVATE).also { prefs = it }
-        seed = p.getString("seed", null) ?: SEED_YOUTUBE
+        seed = p.getString("seed", null) ?: SEED_OURTUBE
         mode = p.getString("mode", "system") ?: "system"
         useSystemFont = p.getBoolean("use_system_font", false)
     }
@@ -476,7 +493,40 @@ object ThemeSettings {
 }
 
 
+const val SEED_OURTUBE = "#007AFF"
 const val SEED_YOUTUBE = "#FF0033"
+
+private fun ourTubeScheme(dark: Boolean): ColorScheme = if (!dark) lightColorScheme(
+    primary = Color(0xFF007AFF), onPrimary = Color.White,
+    primaryContainer = Color(0xFFE3F0FF), onPrimaryContainer = Color(0xFF00408A),
+    secondary = Color(0xFF5E5CE6), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFECECFF), onSecondaryContainer = Color(0xFF28276E),
+    tertiary = Color(0xFF34C759), tertiaryContainer = Color(0xFFE8F8EC), onTertiaryContainer = Color(0xFF0B5322),
+    background = Color(0xFFF2F2F7), onBackground = Color(0xFF1C1C1E),
+    surface = Color(0xFFF2F2F7), onSurface = Color(0xFF1C1C1E),
+    surfaceVariant = Color(0xFFE5E5EA), onSurfaceVariant = Color(0xFF6E6E73),
+    surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFFFFFFF), surfaceContainerHigh = Color(0xFFE9E9EE),
+    surfaceContainerHighest = Color(0xFFDFDFE6),
+    outline = Color(0xFFAEAEB2), outlineVariant = Color(0xFFE5E5EA),
+    error = Color(0xFFFF3B30), onError = Color.White,
+    errorContainer = Color(0xFFFFE8E6), onErrorContainer = Color(0xFF8F1710),
+) else darkColorScheme(
+    primary = Color(0xFF0A84FF), onPrimary = Color.White,
+    primaryContainer = Color(0xFF0E2A4A), onPrimaryContainer = Color(0xFFB7DAFF),
+    secondary = Color(0xFF7D7AFF), onSecondary = Color.White,
+    secondaryContainer = Color(0xFF252447), onSecondaryContainer = Color(0xFFD5D4FF),
+    tertiary = Color(0xFF30D158), tertiaryContainer = Color(0xFF132D1B), onTertiaryContainer = Color(0xFF9DF2B0),
+    background = Color(0xFF0B0B0F), onBackground = Color(0xFFF5F5F7),
+    surface = Color(0xFF0B0B0F), onSurface = Color(0xFFF5F5F7),
+    surfaceVariant = Color(0xFF24242A), onSurfaceVariant = Color(0xFF98989F),
+    surfaceContainerLowest = Color(0xFF07070A), surfaceContainerLow = Color(0xFF151519),
+    surfaceContainer = Color(0xFF1C1C21), surfaceContainerHigh = Color(0xFF25252B),
+    surfaceContainerHighest = Color(0xFF303038),
+    outline = Color(0xFF636366), outlineVariant = Color(0xFF2C2C32),
+    error = Color(0xFFFF453A), onError = Color.White,
+    errorContainer = Color(0xFF3B1615), onErrorContainer = Color(0xFFFFB4AF),
+)
 
 private fun youTubeScheme(dark: Boolean): ColorScheme = if (!dark) lightColorScheme(
     primary = Color(0xFFE6002E), onPrimary = Color.White,
@@ -484,39 +534,44 @@ private fun youTubeScheme(dark: Boolean): ColorScheme = if (!dark) lightColorSch
     secondary = Color(0xFF606060), onSecondary = Color.White,
     secondaryContainer = Color(0xFFE0E0E0), onSecondaryContainer = Color(0xFF0F0F0F),
     tertiary = Color(0xFFE6002E), tertiaryContainer = Color(0xFFF2F2F2), onTertiaryContainer = Color(0xFF0F0F0F),
-    background = Color.White, onBackground = Color(0xFF0F0F0F),
-    surface = Color.White, onSurface = Color(0xFF0F0F0F),
-    surfaceVariant = Color(0xFFE5E5E5), onSurfaceVariant = Color(0xFF606060),
-    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF9F9F9),
-    surfaceContainer = Color(0xFFF2F2F2), surfaceContainerHigh = Color(0xFFEAEAEA),
-    surfaceContainerHighest = Color(0xFFE0E0E0),
-    outline = Color(0xFF909090), outlineVariant = Color(0xFFE5E5E5),
+    background = Color(0xFFF5F5F7), onBackground = Color(0xFF1C1C1E),
+    surface = Color(0xFFF5F5F7), onSurface = Color(0xFF1C1C1E),
+    surfaceVariant = Color(0xFFE5E5EA), onSurfaceVariant = Color(0xFF6E6E73),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White,
+    surfaceContainer = Color.White, surfaceContainerHigh = Color(0xFFEAEAEF),
+    surfaceContainerHighest = Color(0xFFE0E0E6),
+    outline = Color(0xFFAEAEB2), outlineVariant = Color(0xFFE5E5EA),
 ) else darkColorScheme(
-    primary = Color(0xFFFF0033), onPrimary = Color.White,
+    primary = Color(0xFFFF375F), onPrimary = Color.White,
     primaryContainer = Color(0xFF4A0010), onPrimaryContainer = Color(0xFFFFD9DF),
     secondary = Color(0xFFAAAAAA), onSecondary = Color(0xFF0F0F0F),
-    secondaryContainer = Color(0xFF3F3F3F), onSecondaryContainer = Color(0xFFF1F1F1),
-    tertiary = Color(0xFFFF4E45), tertiaryContainer = Color(0xFF272727), onTertiaryContainer = Color(0xFFF1F1F1),
-    background = Color(0xFF0F0F0F), onBackground = Color(0xFFF1F1F1),
-    surface = Color(0xFF0F0F0F), onSurface = Color(0xFFF1F1F1),
-    surfaceVariant = Color(0xFF272727), onSurfaceVariant = Color(0xFFAAAAAA),
-    surfaceContainerLowest = Color(0xFF0A0A0A), surfaceContainerLow = Color(0xFF181818),
-    surfaceContainer = Color(0xFF212121), surfaceContainerHigh = Color(0xFF2C2C2C),
-    surfaceContainerHighest = Color(0xFF3A3A3A),
-    outline = Color(0xFF717171), outlineVariant = Color(0xFF303030),
+    secondaryContainer = Color(0xFF333338), onSecondaryContainer = Color(0xFFF1F1F1),
+    tertiary = Color(0xFFFF4E45), tertiaryContainer = Color(0xFF27272B), onTertiaryContainer = Color(0xFFF1F1F1),
+    background = Color(0xFF0B0B0F), onBackground = Color(0xFFF5F5F7),
+    surface = Color(0xFF0B0B0F), onSurface = Color(0xFFF5F5F7),
+    surfaceVariant = Color(0xFF24242A), onSurfaceVariant = Color(0xFF98989F),
+    surfaceContainerLowest = Color(0xFF07070A), surfaceContainerLow = Color(0xFF151519),
+    surfaceContainer = Color(0xFF1C1C21), surfaceContainerHigh = Color(0xFF25252B),
+    surfaceContainerHighest = Color(0xFF303038),
+    outline = Color(0xFF636366), outlineVariant = Color(0xFF2C2C32),
 )
 
 
-val YTX_THEMES = listOf(ThemeChoice("YouTube", SEED_YOUTUBE)) + THEME_CHOICES
+val YTX_THEMES = listOf(
+    ThemeChoice("OurTube", SEED_OURTUBE, isNew = true),
+    ThemeChoice("Crimson", SEED_YOUTUBE),
+) + THEME_CHOICES
 
 
 fun schemeFor(context: Context, seedHex: String?, dark: Boolean): ColorScheme =
     if (seedHex == null && ThemeSettings.wallpaperAvailable) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else if (seedHex.equals(SEED_OURTUBE, ignoreCase = true)) {
+        ourTubeScheme(dark)
     } else if (seedHex.equals(SEED_YOUTUBE, ignoreCase = true)) {
         youTubeScheme(dark)
     } else {
-        val seedValue = seedHex ?: SEED_CREAM_ROSE
+        val seedValue = seedHex ?: SEED_OURTUBE
         completeLedgiiScheme(seedValue, seedScheme(seedValue, dark))
     }
 
@@ -538,25 +593,26 @@ fun YtxTubeTheme(content: @Composable () -> Unit) {
         baseScheme.copy(
             background = Color.Black,
             surface = Color.Black,
-            surfaceVariant = Color(0xFF141414),
+            surfaceVariant = Color(0xFF141416),
             surfaceContainerLowest = Color.Black,
-            surfaceContainerLow = Color(0xFF050505),
-            surfaceContainer = Color(0xFF0C0C0C),
-            surfaceContainerHigh = Color(0xFF141414),
-            surfaceContainerHighest = Color(0xFF1E1E1E),
-            onBackground = Color(0xFFF5F5F5),
-            onSurface = Color(0xFFF5F5F5),
-            outlineVariant = Color(0xFF1F1F1F),
+            surfaceContainerLow = Color(0xFF101012),
+            surfaceContainer = Color(0xFF141416),
+            surfaceContainerHigh = Color(0xFF1E1E22),
+            surfaceContainerHighest = Color(0xFF28282E),
+            onBackground = Color(0xFFF5F5F7),
+            onSurface = Color(0xFFF5F5F7),
+            outlineVariant = Color(0xFF232328),
         )
     } else baseScheme
 
     SystemBars(dark, scheme.surface)
-    MaterialTheme(colorScheme = scheme, shapes = ExpressiveShapes, typography = Typography()) {
+    MaterialTheme(
+        colorScheme = scheme,
+        shapes = ExpressiveShapes,
+        typography = calmTypography(RoundedHeavy),
+    ) {
         CompositionLocalProvider(
-
             LocalRippleConfiguration provides null,
-
-
             LocalContentColor provides scheme.onSurface,
             content = content,
         )

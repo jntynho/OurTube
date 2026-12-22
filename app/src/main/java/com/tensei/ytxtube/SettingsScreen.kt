@@ -1,23 +1,14 @@
 package com.tensei.ytxtube
-import androidx.compose.ui.window.Dialog
-import android.provider.DocumentsContract
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.ui.graphics.Brush
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.rememberLauncherForActivityResult
 
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import android.provider.DocumentsContract
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -31,7 +22,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -51,74 +44,93 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DataUsage
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.PictureInPictureAlt
+import androidx.compose.material.icons.rounded.PlayCircleOutline
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.SwipeVertical
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+
+private enum class SettingsPage {
+    MAIN,
+    APPEARANCE,
+    PLAYBACK,
+    STORAGE,
+    LANGUAGE,
+}
 
 @Composable
 fun SettingsScreen(
@@ -133,423 +145,214 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val profile = Account.profile
-    val scrollState = rememberScrollState()
 
-    var cacheMessage by remember { mutableStateOf<String?>(null) }
-    var activeFloatingSection by remember { mutableStateOf<SettingsFloatingSection?>(null) }
+    var currentPage by remember { mutableStateOf(SettingsPage.MAIN) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
     var checkingUpdate by remember { mutableStateOf(false) }
     var updateFeedback by remember { mutableStateOf<String?>(null) }
 
-    val isOverlayOpen = activeFloatingSection != null || showSignOutConfirm || checkingUpdate || updateFeedback != null
-    val blurRadius by animateDpAsState(
-        targetValue = if (isOverlayOpen && Build.VERSION.SDK_INT >= 31) 16.dp else 0.dp,
-        animationSpec = tween(220),
-        label = "settingsBlur",
-    )
+    BackHandler(enabled = currentPage != SettingsPage.MAIN && !showSignOutConfirm && updateFeedback == null) {
+        currentPage = SettingsPage.MAIN
+    }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(c.surface)
-                .then(if (blurRadius > 0.dp) Modifier.blur(blurRadius) else Modifier)
-        ) {
-            BackScreenHeader(onBack = onBack) {
-                Text(
-                    text = I18n.t("settings", "Settings"),
-                    fontFamily = RoundedHeavy,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp,
-                    letterSpacing = (-0.5).sp,
-                    color = c.onSurface,
-                )
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp)
-            ) {
-                Spacer(Modifier.height(2.dp))
-
-                SettingsProfileCard(
-                    profile = profile,
-                    onSignIn = onSignIn,
-                    onRequestSignOut = { showSignOutConfirm = true },
-                    onAccountSwitched = onAccountSwitched,
-                )
-
-                SettingsSectionHeader(I18n.t("customization", "Customization"))
-                SettingsCard {
-                    SettingsRow(
-                        icon = Icons.Rounded.Palette,
-                        title = I18n.t("appearance_theme", "Appearance & Theme"),
-                        subtitle = I18n.t("appearance_sub", "Theme mode, color palette and UI style"),
-                        onClick = { activeFloatingSection = SettingsFloatingSection.APPEARANCE },
-                    )
-                }
-
-                SettingsSectionHeader(I18n.t("player_interface", "Player & Interface"))
-                SettingsCard {
-                    SettingsRow(
-                        icon = Icons.Rounded.Tune,
-                        title = I18n.t("general_modification", "General Modification"),
-                        subtitle = I18n.t("general_modification_sub", "Font, gestures, quality & downloads"),
-                        onClick = { activeFloatingSection = SettingsFloatingSection.GENERAL_MODS },
-                    )
-                }
-
-                SettingsSectionHeader(I18n.t("language_section", "Language"))
-                SettingsCard {
-                    SettingsRow(
-                        icon = Icons.Rounded.Translate,
-                        title = I18n.t("language", "Language"),
-                        subtitle = LanguageSettings.currentDisplay(),
-                        onClick = { activeFloatingSection = SettingsFloatingSection.LANGUAGE },
-                    )
-                }
-
-                SettingsSectionHeader(I18n.t("data_storage", "Data & Storage"))
-                SettingsCard {
-                    SettingsRow(
-                        icon = Icons.Rounded.DataUsage,
-                        title = I18n.t("storage_usage", "Storage Usage"),
-                        subtitle = I18n.t("storage_sub", "See phone storage & clear YTXTube cache"),
-                        onClick = { activeFloatingSection = SettingsFloatingSection.STORAGE_USAGE },
-                    )
-                }
-
-                SettingsSectionHeader(I18n.t("about", "About"))
-                SettingsCard {
-                    SettingsRow(
-                        icon = Icons.Rounded.Info,
-                        title = I18n.t("version", "Version"),
-                        subtitle = "YTXTube ${BuildConfig.VERSION_NAME}",
-                        trailing = {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFF132818))
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(6.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0xFF2ECC71))
-                                    )
-                                    Spacer(Modifier.width(5.dp))
-                                    Text(
-                                        text = I18n.t("up_to_date", "Up to date"),
-                                        color = Color(0xFF2ECC71),
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
-                                    )
-                                }
-                            }
-                        }
-                    )
-                    SettingsRow(
-                        icon = Icons.Rounded.FileDownload,
-                        title = I18n.t("check_updates", "Check for updates"),
-                        subtitle = I18n.t("check_updates_sub", "New GitHub releases install from inside the app"),
-                        onClick = {
-                            if (checkingUpdate) return@SettingsRow
-                            checkingUpdate = true
-                            updateFeedback = null
-                            scope.launch {
-                                val start = System.currentTimeMillis()
-                                onCheckUpdate()
-                                val elapsed = System.currentTimeMillis() - start
-                                if (elapsed < 1200) delay(1200 - elapsed)
-                                checkingUpdate = false
-                                updateFeedback = "You're on the latest version (${BuildConfig.VERSION_NAME})"
-                            }
-                        },
-                    )
-                    val openRepo: (String) -> Unit = { url ->
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        }
-                    }
-                    val ytxRepo = "https://github.com/Koustubh12345/YTXTube"
-                    SettingsRow(
-                        icon = Icons.Rounded.Code,
-                        title = I18n.t("open_source", "Open Source"),
-                        subtitle = I18n.t("open_source_sub", "View source code on GitHub"),
-                        onClick = { openRepo(ytxRepo) },
-                    )
-                    val telegram = "https://t.me/getthefckoutofheree"
-                    val openTelegram: () -> Unit = {
-                        val app = Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=getthefckoutofheree"))
-                        val web = Intent(Intent.ACTION_VIEW, Uri.parse(telegram))
-                        runCatching { context.startActivity(app) }
-                            .onFailure { runCatching { context.startActivity(web) } }
-                    }
-                    SettingsRow(
-                        icon = Icons.Rounded.Person,
-                        title = I18n.t("developer", "Developer"),
-                        subtitle = "@getthefckoutofheree",
-                        onClick = openTelegram,
-                    )
-                }
-            }
+    val navigateBack: () -> Unit = {
+        if (currentPage != SettingsPage.MAIN) {
+            currentPage = SettingsPage.MAIN
+        } else {
+            onBack()
         }
+    }
 
-        if (isOverlayOpen) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.28f))
-            )
-        }
-
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(c.background),
+    ) {
         AnimatedContent(
-            targetState = activeFloatingSection,
+            targetState = currentPage,
             transitionSpec = {
-                (scaleIn(spring(dampingRatio = 0.82f, stiffness = 420f), initialScale = 0.90f) + fadeIn(tween(180))) togetherWith
-                    (scaleOut(tween(130), targetScale = 0.92f) + fadeOut(tween(130)))
+                val forward = targetState != SettingsPage.MAIN
+                if (forward) {
+                    (slideInHorizontally(tween(300, easing = Motion.Emphasized)) { it / 3 } + fadeIn(tween(220))) togetherWith
+                        (slideOutHorizontally(tween(260, easing = Motion.Emphasized)) { -it / 6 } + fadeOut(tween(180)))
+                } else {
+                    (slideInHorizontally(tween(300, easing = Motion.Emphasized)) { -it / 5 } + fadeIn(tween(200))) togetherWith
+                        (slideOutHorizontally(tween(260, easing = Motion.Emphasized)) { it / 3 } + fadeOut(tween(180)))
+                }
             },
-            label = "settingsFloatingSection",
-        ) { section ->
-            when (section) {
-                SettingsFloatingSection.APPEARANCE -> {
-                    SettingsFloatingDialog(
-                        title = I18n.t("appearance_theme", "Appearance & Theme"),
-                        subtitle = I18n.t("appearance_sub", "Theme mode, color palette & UI style"),
-                        onDismiss = { activeFloatingSection = null },
-                    ) {
-                        AppearanceThemeContent(context = context)
-                    }
+            label = "settingsPageTransition",
+        ) { page ->
+            Column(modifier = Modifier.fillMaxSize()) {
+                val title = when (page) {
+                    SettingsPage.MAIN -> I18n.t("settings", "Settings")
+                    SettingsPage.APPEARANCE -> I18n.t("appearance_theme", "Appearance")
+                    SettingsPage.PLAYBACK -> I18n.t("player_interface", "Playback & Interface")
+                    SettingsPage.STORAGE -> I18n.t("storage_usage", "Storage & Cache")
+                    SettingsPage.LANGUAGE -> I18n.t("language", "Language")
                 }
-                SettingsFloatingSection.GENERAL_MODS -> {
-                    SettingsFloatingDialog(
-                        title = I18n.t("general_modification", "General Modification"),
-                        subtitle = I18n.t("general_modification_sub", "Font, gestures, quality & downloads"),
-                        onDismiss = { activeFloatingSection = null },
-                    ) {
-                        GeneralModificationContent(context = context)
-                    }
-                }
-                SettingsFloatingSection.STORAGE_USAGE -> {
-                    SettingsFloatingDialog(
-                        title = I18n.t("storage_usage", "Storage Usage"),
-                        subtitle = I18n.t("storage_sub", "Device memory & YTXTube data"),
-                        onDismiss = { activeFloatingSection = null },
-                    ) {
-                        StorageUsageContent(context = context) {
-                            cacheMessage = I18n.t("cache_cleared", "Cache cleared successfully")
-                        }
-                    }
-                }
-                SettingsFloatingSection.LANGUAGE -> {
-                    SettingsFloatingDialog(
-                        title = I18n.t("language", "Language"),
-                        subtitle = I18n.t("language_sub", "Choose application language"),
-                        onDismiss = { activeFloatingSection = null },
-                    ) {
-                        LanguageContent(context = context) {
-                            activeFloatingSection = null
-                        }
-                    }
-                }
-                null -> {}
-            }
-        }
 
-        AnimatedVisibility(
-            visible = showSignOutConfirm,
-            enter = scaleIn(spring(dampingRatio = 0.8f, stiffness = 400f), initialScale = 0.88f) + fadeIn(tween(160)),
-            exit = scaleOut(tween(120), targetScale = 0.92f) + fadeOut(tween(120)),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = { showSignOutConfirm = false },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .padding(horizontal = 24.dp)
-                        .widthIn(max = 350.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(c.surfaceContainerHighest)
-                        .border(1.dp, c.onSurface.copy(alpha = 0.12f), RoundedCornerShape(24.dp))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { }
-                        .padding(22.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(c.error.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.Logout,
-                            contentDescription = null,
-                            tint = c.error,
-                            modifier = Modifier.size(24.dp),
+                SettingsTopBar(title = title, onBack = navigateBack)
+
+                when (page) {
+                    SettingsPage.MAIN -> {
+                        SettingsMainContent(
+                            context = context,
+                            profile = profile,
+                            contentPadding = contentPadding,
+                            onSignIn = onSignIn,
+                            onRequestSignOut = { showSignOutConfirm = true },
+                            onAccountSwitched = onAccountSwitched,
+                            onOpenPage = { currentPage = it },
+                            onCheckUpdate = {
+                                if (checkingUpdate) return@SettingsMainContent
+                                checkingUpdate = true
+                                updateFeedback = null
+                                scope.launch {
+                                    val start = System.currentTimeMillis()
+                                    onCheckUpdate()
+                                    val elapsed = System.currentTimeMillis() - start
+                                    if (elapsed < 1000) delay(1000 - elapsed)
+                                    checkingUpdate = false
+                                    updateFeedback = "You're on the latest version (${BuildConfig.VERSION_NAME})"
+                                }
+                            },
                         )
                     }
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        text = "Sign out?",
-                        fontFamily = RoundedHeavy,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 19.sp,
-                        color = c.onSurface,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = "Are you sure you want to sign out from ${Account.profile?.name ?: "this account"}?",
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        color = c.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(c.surfaceContainerHigh)
-                                .pressable { showSignOutConfirm = false }
-                                .padding(vertical = 11.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("Cancel", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, color = c.onSurface)
+                    SettingsPage.APPEARANCE -> {
+                        SettingsScrollPage(contentPadding = contentPadding) {
+                            AppearanceSettingsPage(context = context)
                         }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(c.error)
-                                .pressable {
-                                    showSignOutConfirm = false
-                                    Account.signOut()
-                                    onSignedOut()
-                                }
-                                .padding(vertical = 11.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("Sign out", fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, color = c.onError)
+                    }
+                    SettingsPage.PLAYBACK -> {
+                        SettingsScrollPage(contentPadding = contentPadding) {
+                            PlaybackSettingsPage()
                         }
+                    }
+                    SettingsPage.STORAGE -> {
+                        SettingsScrollPage(contentPadding = contentPadding) {
+                            StorageSettingsPage(context = context)
+                        }
+                    }
+                    SettingsPage.LANGUAGE -> {
+                        LanguageSettingsPage(
+                            context = context,
+                            contentPadding = contentPadding,
+                            onSelected = { currentPage = SettingsPage.MAIN },
+                        )
                     }
                 }
             }
         }
 
+        // Sign out confirmation overlay
+        AnimatedVisibility(
+            visible = showSignOutConfirm,
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(140)),
+        ) {
+            SoftScrimDialog(onDismiss = { showSignOutConfirm = false }) {
+                SoftAlertCard(
+                    icon = Icons.AutoMirrored.Rounded.Logout,
+                    iconTint = c.error,
+                    iconBg = c.error.copy(alpha = 0.13f),
+                    title = I18n.t("sign_out", "Sign out?"),
+                    body = "Are you sure you want to sign out from ${Account.profile?.name ?: "this account"}?",
+                    primaryLabel = "Sign out",
+                    primaryBg = c.error,
+                    primaryFg = c.onError,
+                    onPrimary = {
+                        showSignOutConfirm = false
+                        Account.signOut()
+                        onSignedOut()
+                    },
+                    secondaryLabel = I18n.t("cancel", "Cancel"),
+                    onSecondary = { showSignOutConfirm = false },
+                )
+            }
+        }
+
+        // Update check feedback overlay
         AnimatedVisibility(
             visible = checkingUpdate || updateFeedback != null,
-            enter = scaleIn(spring(dampingRatio = 0.8f, stiffness = 400f), initialScale = 0.88f) + fadeIn(tween(160)),
-            exit = scaleOut(tween(120), targetScale = 0.92f) + fadeOut(tween(120)),
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(140)),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {
-                            if (!checkingUpdate) updateFeedback = null
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
+            SoftScrimDialog(onDismiss = { if (!checkingUpdate) updateFeedback = null }) {
+                val dark = isDarkTheme()
+                val surface = if (dark) c.surfaceContainer else c.surfaceContainerLowest
                 Column(
                     modifier = Modifier
-                        .padding(horizontal = 24.dp)
-                        .widthIn(max = 350.dp)
+                        .padding(horizontal = 28.dp)
+                        .widthIn(max = 330.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(c.surfaceContainerHighest)
-                        .border(1.dp, c.onSurface.copy(alpha = 0.12f), RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(surface)
+                        .border(0.75.dp, c.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(26.dp))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                        ) { }
-                        .padding(22.dp),
+                        ) {}
+                        .padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (checkingUpdate) {
                         CircularProgressIndicator(
                             color = c.primary,
-                            strokeWidth = 3.5.dp,
-                            modifier = Modifier.size(40.dp),
+                            strokeWidth = 3.dp,
+                            modifier = Modifier.size(36.dp),
                         )
                         Spacer(Modifier.height(16.dp))
                         Text(
                             text = "Checking for updates…",
                             fontFamily = RoundedHeavy,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 17.sp,
                             color = c.onSurface,
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Connecting to GitHub releases…",
-                            fontSize = 12.sp,
+                            text = "Connecting to GitHub releases",
+                            fontSize = 13.sp,
                             color = c.onSurfaceVariant,
                         )
-                    } else if (updateFeedback != null) {
+                    } else {
+                        val okGreen = if (dark) Color(0xFF30D158) else Color(0xFF28A745)
                         Box(
                             modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF132818)),
+                                .size(48.dp)
+                                .clip(RoundedCornerShape(15.dp))
+                                .background(okGreen.copy(alpha = 0.14f)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                Icons.Rounded.Check,
-                                contentDescription = null,
-                                tint = Color(0xFF2ECC71),
-                                modifier = Modifier.size(22.dp),
-                            )
+                            Icon(Icons.Rounded.Check, null, tint = okGreen, modifier = Modifier.size(24.dp))
                         }
                         Spacer(Modifier.height(14.dp))
                         Text(
-                            text = "Up to date",
+                            text = I18n.t("up_to_date", "Up to date"),
                             fontFamily = RoundedHeavy,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 18.sp,
                             color = c.onSurface,
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(6.dp))
                         Text(
                             text = updateFeedback.orEmpty(),
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
+                            lineHeight = 18.sp,
                             color = c.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                         )
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(20.dp))
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
                                 .background(c.primary)
                                 .pressable { updateFeedback = null }
-                                .padding(horizontal = 22.dp, vertical = 8.dp),
+                                .padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("OK", color = c.onPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text("Done", color = c.onPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         }
                     }
                 }
@@ -558,328 +361,298 @@ fun SettingsScreen(
     }
 }
 
-private enum class SettingsFloatingSection {
-    APPEARANCE,
-    GENERAL_MODS,
-    STORAGE_USAGE,
-    LANGUAGE,
-}
-
 @Composable
-private fun SettingsSectionHeader(title: String) {
+private fun SettingsTopBar(title: String, onBack: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = c.onSurfaceVariant.copy(alpha = 0.72f),
-        letterSpacing = 0.6.sp,
-        modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 6.dp)
-    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircleAction(
+            icon = Icons.AutoMirrored.Rounded.ArrowBack,
+            contentDescription = "Back",
+            onClick = onBack,
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = title,
+            fontFamily = RoundedHeavy,
+            fontWeight = FontWeight.Bold,
+            fontSize = 24.sp,
+            letterSpacing = (-0.45).sp,
+            color = c.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
-private fun SettingsCard(
-    modifier: Modifier = Modifier,
+private fun SettingsScrollPage(
+    contentPadding: PaddingValues,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val c = MaterialTheme.colorScheme
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(c.surfaceContainerHigh),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(bottom = contentPadding.calculateBottomPadding() + 36.dp),
         content = content,
     )
 }
 
 @Composable
-private fun SettingsRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: (() -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
+private fun SettingsMainContent(
+    context: Context,
+    profile: Profile?,
+    contentPadding: PaddingValues,
+    onSignIn: () -> Unit,
+    onRequestSignOut: () -> Unit,
+    onAccountSwitched: () -> Unit,
+    onOpenPage: (SettingsPage) -> Unit,
+    onCheckUpdate: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(c.surfaceContainerHighest),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = c.onSurface,
-                modifier = Modifier.size(19.dp),
+    val dark = isDarkTheme()
+    val themeModeLabel = when (ThemeSettings.mode) {
+        "dark" -> I18n.t("theme_dark", "Dark")
+        "light" -> I18n.t("theme_light", "Light")
+        "amoled" -> I18n.t("theme_amoled", "AMOLED")
+        else -> I18n.t("theme_system", "System")
+    }
+    val okGreen = if (dark) Color(0xFF30D158) else Color(0xFF28A745)
+
+    SettingsScrollPage(contentPadding = contentPadding) {
+        Spacer(Modifier.height(6.dp))
+
+        SettingsProfileCard(
+            profile = profile,
+            onSignIn = onSignIn,
+            onRequestSignOut = onRequestSignOut,
+            onAccountSwitched = onAccountSwitched,
+        )
+
+        SettingsGroupLabel(I18n.t("customization", "Appearance & Glass"))
+        SettingsInsetCard {
+            SettingsNavRow(
+                icon = Icons.Rounded.Palette,
+                badgeColor = Color(0xFF007AFF),
+                title = I18n.t("appearance_theme", "Appearance & Theme"),
+                value = themeModeLabel,
+                onClick = { onOpenPage(SettingsPage.APPEARANCE) },
+            )
+            SettingsInsetDivider()
+            SettingsToggleRow(
+                icon = Icons.Rounded.AutoAwesome,
+                badgeColor = Color(0xFF32ADE6),
+                title = I18n.t("liquid_glass", "Liquid Glass"),
+                subtitle = if (GlassSettings.enabled) "Frosted blur & refraction on" else "Solid surfaces",
+                checked = GlassSettings.enabled,
+                onCheckedChange = { GlassSettings.updateEnabled(it) },
             )
         }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.5.sp,
-                color = c.onSurface,
+
+        SettingsGroupLabel(I18n.t("player_interface", "Preferences"))
+        SettingsInsetCard {
+            SettingsNavRow(
+                icon = Icons.Rounded.Tune,
+                badgeColor = Color(0xFFFF9500),
+                title = I18n.t("general_modification", "Playback & Interface"),
+                subtitle = "Gestures, quality, SponsorBlock & downloads",
+                onClick = { onOpenPage(SettingsPage.PLAYBACK) },
             )
-            Spacer(Modifier.height(1.dp))
-            Text(
-                text = subtitle,
-                fontSize = 11.5.sp,
-                lineHeight = 15.sp,
-                color = c.onSurfaceVariant.copy(alpha = 0.8f),
+            SettingsInsetDivider()
+            SettingsNavRow(
+                icon = Icons.Rounded.Translate,
+                badgeColor = Color(0xFF30B0C7),
+                title = I18n.t("language", "Language"),
+                value = LanguageSettings.currentDisplay(),
+                onClick = { onOpenPage(SettingsPage.LANGUAGE) },
             )
-        }
-        if (trailing != null) {
-            Spacer(Modifier.width(8.dp))
-            trailing()
-        } else if (onClick != null) {
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.NavigateNext,
-                contentDescription = null,
-                tint = c.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.size(18.dp),
+            SettingsInsetDivider()
+            SettingsNavRow(
+                icon = Icons.Rounded.DataUsage,
+                badgeColor = Color(0xFFAF52DE),
+                title = I18n.t("storage_usage", "Storage & Cache"),
+                onClick = { onOpenPage(SettingsPage.STORAGE) },
             )
         }
+
+        SettingsGroupLabel(I18n.t("about", "About"))
+        SettingsInsetCard {
+            SettingsInfoRow(
+                icon = Icons.Rounded.Info,
+                badgeColor = Color(0xFF8E8E93),
+                title = I18n.t("version", "Version"),
+                subtitle = "OurTube ${BuildConfig.VERSION_NAME}",
+                trailing = {
+                    Row(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(okGreen.copy(alpha = if (dark) 0.16f else 0.12f))
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(okGreen),
+                        )
+                        Spacer(Modifier.width(5.dp))
+                        Text(
+                            text = I18n.t("up_to_date", "Up to date"),
+                            color = okGreen,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 11.5.sp,
+                        )
+                    }
+                },
+            )
+            SettingsInsetDivider()
+            SettingsNavRow(
+                icon = Icons.Rounded.SystemUpdate,
+                badgeColor = Color(0xFF34C759),
+                title = I18n.t("check_updates", "Check for updates"),
+                subtitle = I18n.t("check_updates_sub", "Install new releases from GitHub"),
+                onClick = onCheckUpdate,
+            )
+            SettingsInsetDivider()
+            SettingsNavRow(
+                icon = Icons.Rounded.Code,
+                badgeColor = Color(0xFF5856D6),
+                title = I18n.t("open_source", "Source Code"),
+                subtitle = "github.com/jntynho/OurTube",
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/jntynho/OurTube")),
+                        )
+                    }
+                },
+            )
+        }
+
+        Spacer(Modifier.height(18.dp))
+        Text(
+            text = "OurTube · Clean Liquid Glass Experience",
+            color = c.onSurfaceVariant.copy(alpha = 0.55f),
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
 @Composable
-private fun SettingsFloatingDialog(
-    title: String,
-    subtitle: String,
-    onDismiss: () -> Unit,
-    content: @Composable () -> Unit,
-) {
+private fun AppearanceSettingsPage(context: Context) {
     val c = MaterialTheme.colorScheme
-    BackHandler(onBack = onDismiss)
+    val dark = isDarkTheme()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onDismiss,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 20.dp)
-                .widthIn(max = 410.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(c.surfaceContainerHighest)
-                .border(1.dp, c.onSurface.copy(alpha = 0.12f), RoundedCornerShape(24.dp))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { }
-                .padding(18.dp),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(c.surfaceContainerHigh)
-                        .pressable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
-                        tint = c.onSurface,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        fontFamily = RoundedHeavy,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        color = c.onSurface,
-                    )
-                    Spacer(Modifier.height(1.dp))
-                    Text(
-                        text = subtitle,
-                        fontSize = 11.5.sp,
-                        color = c.onSurfaceVariant,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(c.surfaceContainerHigh)
-                        .pressable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = "Close",
-                        tint = c.onSurfaceVariant,
-                        modifier = Modifier.size(17.dp),
-                    )
-                }
-            }
+    Spacer(Modifier.height(6.dp))
 
-            HorizontalDivider(
-                color = c.onSurface.copy(alpha = 0.08f),
-                modifier = Modifier.padding(bottom = 6.dp),
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 460.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                content()
-            }
-        }
-    }
-}
-
-@Composable
-private fun AppearanceThemeContent(context: Context) {
-    val c = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-    ) {
-        SettingsSwitchRow(
+    SettingsGroupLabel("Visual Style")
+    SettingsInsetCard {
+        SettingsToggleRow(
+            icon = Icons.Rounded.AutoAwesome,
+            badgeColor = Color(0xFF32ADE6),
             title = I18n.t("liquid_glass", "Liquid Glass"),
             subtitle = if (GlassSettings.enabled) {
-                I18n.t("liquid_glass_sub_on", "Frosted, see-through surfaces with depth and blur")
+                I18n.t("liquid_glass_sub_on", "Frosted surfaces with blur and refraction")
             } else {
-                I18n.t("liquid_glass_sub_off", "Using solid Material surfaces with no transparency")
+                I18n.t("liquid_glass_sub_off", "Solid surfaces with no translucency")
             },
             checked = GlassSettings.enabled,
             onCheckedChange = { GlassSettings.updateEnabled(it) },
         )
+        SettingsInsetDivider()
+        SettingsToggleRow(
+            icon = Icons.Rounded.TextFields,
+            badgeColor = Color(0xFF8E8E93),
+            title = I18n.t("use_system_font", "System Font"),
+            subtitle = I18n.t("use_system_font_sub", "Use your device's default typeface"),
+            checked = ThemeSettings.useSystemFont,
+            onCheckedChange = { ThemeSettings.updateUseSystemFont(it) },
+        )
+    }
 
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f), modifier = Modifier.padding(vertical = 4.dp))
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(I18n.t("theme_mode", "Theme mode"), fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                    Text(I18n.t("theme_mode_sub", "Choose how the app looks"), color = c.onSurfaceVariant, fontSize = 12.sp)
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-            listOf(
+    SettingsGroupLabel(I18n.t("theme_mode", "Theme Mode"))
+    SettingsInsetCard(modifier = Modifier.padding(top = 0.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            val modes = listOf(
                 "system" to I18n.t("theme_system", "System"),
-                "dark" to I18n.t("theme_dark", "Dark"),
                 "light" to I18n.t("theme_light", "Light"),
-                "amoled" to I18n.t("theme_amoled", "AMOLED"),
-            ).forEach { (mode, label) ->
-                val on = ThemeSettings.mode == mode
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .pressable { ThemeSettings.chooseMode(mode) }
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (on) c.primary else c.surfaceContainerHigh)
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        label,
-                        color = if (on) c.onPrimary else c.onSurfaceVariant,
-                        fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
-                        fontSize = 12.sp
-                    )
-                }
-            }
-            }
+                "dark" to I18n.t("theme_dark", "Dark"),
+                "amoled" to "AMOLED",
+            )
+            IosSegmentedControl(
+                options = modes,
+                selected = ThemeSettings.mode,
+                onSelect = { ThemeSettings.chooseMode(it) },
+            )
         }
+    }
 
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f))
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 12.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(I18n.t("color_palette", "Color palette"), fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                    Text(I18n.t("color_palette_sub", "Choose an accent for the app"), color = c.onSurfaceVariant, fontSize = 12.sp)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-
-            val dark = isDarkTheme()
+    SettingsGroupLabel(I18n.t("color_palette", "Accent Color"))
+    SettingsInsetCard {
+        Column(modifier = Modifier.padding(vertical = 16.dp)) {
             val choices = buildList {
-                if (ThemeSettings.wallpaperAvailable) add(null to I18n.t("wallpaper_accent", "Wallpaper"))
+                if (ThemeSettings.wallpaperAvailable) add(null to I18n.t("wallpaper_accent", "Dynamic"))
                 YTX_THEMES.forEach { add(it.hex to it.name) }
             }
-
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 choices.forEach { (hex, name) ->
                     val selected = ThemeSettings.seed?.lowercase() == hex?.lowercase()
                     val scheme = schemeFor(context, hex, dark)
                     Column(
                         modifier = Modifier
-                            .width(64.dp)
-                            .pressable { ThemeSettings.choose(hex) },
+                            .width(62.dp)
+                            .pressable(pressedScale = 0.93f) { ThemeSettings.choose(hex) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(42.dp)
+                                .size(46.dp)
                                 .clip(CircleShape)
-                                .background(if (selected) scheme.primaryContainer else Color.Transparent)
-                                .padding(4.dp)
+                                .border(
+                                    width = if (selected) 2.dp else 0.dp,
+                                    color = if (selected) scheme.primary else Color.Transparent,
+                                    shape = CircleShape,
+                                )
+                                .padding(if (selected) 4.dp else 2.dp)
                                 .clip(CircleShape)
                                 .background(
                                     Brush.linearGradient(
-                                        listOf(scheme.primary, scheme.primaryContainer)
-                                    )
+                                        listOf(scheme.primary, scheme.primary.copy(alpha = 0.72f)),
+                                    ),
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (selected) {
-                                Icon(Icons.Rounded.Check, "Selected", tint = scheme.onPrimary, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    Icons.Rounded.Check,
+                                    contentDescription = "Selected",
+                                    tint = scheme.onPrimary,
+                                    modifier = Modifier.size(18.dp),
+                                )
                             }
                         }
-                        Spacer(Modifier.height(5.dp))
+                        Spacer(Modifier.height(6.dp))
                         Text(
-                            name,
-                            fontSize = 10.5.sp,
+                            text = name,
+                            fontSize = 11.sp,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (selected) c.onSurface else c.onSurfaceVariant,
                         )
@@ -891,504 +664,174 @@ private fun AppearanceThemeContent(context: Context) {
 }
 
 @Composable
-private fun SettingsClickRow(
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    val c = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .pressable(onClick = onClick)
-            .padding(vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 12.dp),
-        ) {
-            Text(
-                text = title,
-                fontWeight = FontWeight.Medium,
-                fontSize = 14.sp,
-                color = c.onSurface,
-            )
-            Spacer(Modifier.height(1.dp))
-            Text(
-                text = subtitle,
-                color = c.onSurfaceVariant,
-                fontSize = 11.5.sp,
-                lineHeight = 15.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Icon(
-            Icons.AutoMirrored.Rounded.NavigateNext,
-            contentDescription = null,
-            tint = c.onSurfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.size(20.dp),
-        )
-    }
-}
-
-@Composable
-private fun QualitySelectionDialog(
-    title: String,
-    currentMode: PlaybackQualityMode,
-    currentSpecificHeight: Int?,
-    onSelectMode: (PlaybackQualityMode) -> Unit,
-    onSelectSpecific: (Int) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val c = MaterialTheme.colorScheme
-    val specificOptions = listOf(
-        2160 to "2160p (4K UHD)",
-        1440 to "1440p (2K QHD)",
-        1080 to "1080p (Full HD)",
-        720 to "720p (HD)",
-        480 to "480p (SD)",
-        360 to "360p",
-        240 to "240p",
-        144 to "144p",
-    )
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = c.surfaceContainer),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                Text(
-                    text = title,
-                    fontFamily = RoundedHeavy,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = c.onSurface,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = I18n.t("select_quality_sub", "Select default playback quality"),
-                    fontSize = 12.sp,
-                    color = c.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(14.dp))
-
-                listOf(
-                    PlaybackQualityMode.AUTO,
-                    PlaybackQualityMode.HIGH,
-                    PlaybackQualityMode.DATA_SAVER
-                ).forEach { mode ->
-                    val selected = mode == currentMode
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(if (selected) c.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
-                            .pressable { onSelectMode(mode) }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = mode.displayLabel,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                fontSize = 14.sp,
-                                color = if (selected) c.primary else c.onSurface,
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = mode.displaySubtitle,
-                                fontSize = 11.5.sp,
-                                color = c.onSurfaceVariant,
-                            )
-                        }
-                        if (selected) {
-                            Box(
-                                modifier = Modifier
-                                    .size(22.dp)
-                                    .clip(CircleShape)
-                                    .background(c.primary),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Check,
-                                    contentDescription = "Selected",
-                                    tint = c.onPrimary,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                }
-
-                HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f), modifier = Modifier.padding(vertical = 10.dp))
-
-                Text(
-                    text = I18n.t("lock_resolution", "Or lock to specific resolution"),
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    color = c.primary,
-                )
-                Spacer(Modifier.height(8.dp))
-
-                specificOptions.forEach { (res, label) ->
-                    val isChosen = currentMode == PlaybackQualityMode.SPECIFIC && currentSpecificHeight == res
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (isChosen) c.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
-                            .pressable { onSelectSpecific(res) }
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = label,
-                            modifier = Modifier.weight(1f),
-                            fontWeight = if (isChosen) FontWeight.SemiBold else FontWeight.Normal,
-                            fontSize = 13.5.sp,
-                            color = if (isChosen) c.primary else c.onSurface,
-                        )
-                        if (isChosen) {
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(c.primary),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Check,
-                                    contentDescription = "Selected",
-                                    tint = c.onPrimary,
-                                    modifier = Modifier.size(13.dp),
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(3.dp))
-                }
-
-                Spacer(Modifier.height(10.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .pressable(onClick = onDismiss)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                    ) {
-                        Text(I18n.t("cancel", "Cancel"), color = c.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DownloadFolderSelectionDialog(
-    currentPath: String,
-    onResetDefault: () -> Unit,
-    onSelectMusic: () -> Unit,
-    onCustomPick: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val c = MaterialTheme.colorScheme
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = c.surfaceContainer),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
-                Text(
-                    text = I18n.t("download_location", "Download Location"),
-                    fontFamily = RoundedHeavy,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = c.onSurface,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Active: $currentPath",
-                    fontSize = 11.5.sp,
-                    color = c.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(14.dp))
-
-                val defaultDir = Downloads.defaultDownloadDir().absolutePath
-                val isDefault = currentPath == defaultDir
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (isDefault) c.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
-                        .pressable { onResetDefault() }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        Icons.Rounded.Download,
-                        contentDescription = null,
-                        tint = if (isDefault) c.primary else c.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Download/YTXTube Downloads",
-                            fontWeight = if (isDefault) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 13.sp,
-                            color = if (isDefault) c.primary else c.onSurface,
-                        )
-                        Text(
-                            text = I18n.t("default_dir_sub", "Default public Downloads directory"),
-                            fontSize = 11.sp,
-                            color = c.onSurfaceVariant,
-                        )
-                    }
-                    if (isDefault) {
-                        Icon(Icons.Rounded.Check, null, tint = c.primary, modifier = Modifier.size(18.dp))
-                    }
-                }
-
-                Spacer(Modifier.height(6.dp))
-
-                val musicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "YTXTube").absolutePath
-                val isMusic = currentPath == musicDir
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (isMusic) c.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
-                        .pressable { onSelectMusic() }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        Icons.Rounded.MusicNote,
-                        contentDescription = null,
-                        tint = if (isMusic) c.primary else c.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Music/YTXTube",
-                            fontWeight = if (isMusic) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 13.sp,
-                            color = if (isMusic) c.primary else c.onSurface,
-                        )
-                        Text(
-                            text = I18n.t("music_dir_sub", "Dedicated Music directory"),
-                            fontSize = 11.sp,
-                            color = c.onSurfaceVariant,
-                        )
-                    }
-                    if (isMusic) {
-                        Icon(Icons.Rounded.Check, null, tint = c.primary, modifier = Modifier.size(18.dp))
-                    }
-                }
-
-                Spacer(Modifier.height(6.dp))
-
-                val isCustom = !isDefault && !isMusic
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (isCustom) c.primaryContainer.copy(alpha = 0.5f) else Color.Transparent)
-                        .pressable { onCustomPick() }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        Icons.Rounded.Storage,
-                        contentDescription = null,
-                        tint = if (isCustom) c.primary else c.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = I18n.t("choose_custom_folder", "Choose Custom Folder..."),
-                            fontWeight = if (isCustom) FontWeight.SemiBold else FontWeight.Medium,
-                            fontSize = 13.sp,
-                            color = if (isCustom) c.primary else c.onSurface,
-                        )
-                        Text(
-                            text = if (isCustom) currentPath else I18n.t("custom_dir_sub", "Select any directory on device"),
-                            fontSize = 11.sp,
-                            color = c.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (isCustom) {
-                        Icon(Icons.Rounded.Check, null, tint = c.primary, modifier = Modifier.size(18.dp))
-                    }
-                }
-
-                Spacer(Modifier.height(12.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .pressable(onClick = onDismiss)
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                    ) {
-                        Text(I18n.t("close", "Close"), color = c.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun GeneralModificationContent(context: Context) {
+private fun PlaybackSettingsPage() {
     val c = MaterialTheme.colorScheme
     var showVideoQualityDialog by remember { mutableStateOf(false) }
     var showShortsQualityDialog by remember { mutableStateOf(false) }
     var showFolderDialog by remember { mutableStateOf(false) }
 
     val folderPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocumentTree()
+        contract = ActivityResultContracts.OpenDocumentTree(),
     ) { uri: Uri? ->
         if (uri != null) {
             val docId = DocumentsContract.getTreeDocumentId(uri)
             val path = if (docId.startsWith("primary:")) {
                 File(Environment.getExternalStorageDirectory(), docId.removePrefix("primary:"))
             } else {
-                File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "YTXTube Downloads")
+                File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "OurTube Downloads")
             }
             Downloads.setCustomDownloadDir(path)
         }
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        SettingsSwitchRow(
-            title = I18n.t("use_system_font", "Use System Font"),
-            subtitle = I18n.t("use_system_font_sub", "Use device default font throughout the app"),
-            checked = ThemeSettings.useSystemFont,
-            onCheckedChange = { ThemeSettings.updateUseSystemFont(it) },
-        )
+    Spacer(Modifier.height(6.dp))
 
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f))
-
-        SettingsSwitchRow(
+    SettingsGroupLabel("Controls & Display")
+    SettingsInsetCard {
+        SettingsToggleRow(
+            icon = Icons.Rounded.SwipeVertical,
+            badgeColor = Color(0xFF007AFF),
             title = I18n.t("video_gestures", "Video gestures"),
-            subtitle = I18n.t("video_gestures_sub", "Swipe vertically on the left for brightness, right for volume"),
+            subtitle = I18n.t("video_gestures_sub", "Swipe for brightness and volume"),
             checked = VideoGestureSettings.enabled,
             onCheckedChange = { VideoGestureSettings.set(it) },
         )
-
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f))
-
-        SettingsSwitchRow(
-            title = I18n.t("quick_player_controls", "Player speed & quality buttons"),
-            subtitle = I18n.t("quick_player_controls_sub", "Show quick speed and quality icons next to fullscreen button"),
+        SettingsInsetDivider()
+        SettingsToggleRow(
+            icon = Icons.Rounded.Speed,
+            badgeColor = Color(0xFFFF9500),
+            title = I18n.t("quick_player_controls", "Quick speed & quality"),
+            subtitle = I18n.t("quick_player_controls_sub", "Show quick icons near fullscreen"),
             checked = PlayerControlSettings.showQuickControls,
             onCheckedChange = { PlayerControlSettings.set(it) },
         )
-
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f))
-
-        SettingsSwitchRow(
-            title = I18n.t("enable_pip", "Picture-in-Picture (PiP)"),
-            subtitle = I18n.t("enable_pip_sub", "Allow video to keep playing in a floating window when leaving the app"),
+        SettingsInsetDivider()
+        SettingsToggleRow(
+            icon = Icons.Rounded.PictureInPictureAlt,
+            badgeColor = Color(0xFF5856D6),
+            title = I18n.t("enable_pip", "Picture-in-Picture"),
+            subtitle = I18n.t("enable_pip_sub", "Keep playing in a floating window"),
             checked = PipSettings.enabled,
             onCheckedChange = { PipSettings.set(it) },
         )
-
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f))
-
-        SettingsSwitchRow(
-            title = I18n.t("enable_liquid_mini_player", "Enable Liquid Mini Player"),
-            subtitle = I18n.t("enable_liquid_mini_player_sub", "Use classic bottom bar miniplayer instead of floating draggable player"),
+        SettingsInsetDivider()
+        SettingsToggleRow(
+            icon = Icons.Rounded.PlayCircleOutline,
+            badgeColor = Color(0xFF32ADE6),
+            title = I18n.t("enable_liquid_mini_player", "Liquid Mini Player"),
+            subtitle = I18n.t("enable_liquid_mini_player_sub", "Docked glass mini player bar"),
             checked = MiniPlayerSettings.useLiquidMiniPlayer,
             onCheckedChange = { MiniPlayerSettings.set(it) },
         )
-
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f))
-
-        SettingsSwitchRow(
-            title = I18n.t("shorts_suggestions", "Shorts suggestions"),
-            subtitle = I18n.t("shorts_suggestions_sub", "Show the Shorts tab and suggest short videos"),
+        SettingsInsetDivider()
+        SettingsToggleRow(
+            icon = Icons.Rounded.VideoLibrary,
+            badgeColor = Color(0xFFFF2D55),
+            title = I18n.t("shorts_suggestions", "Shorts tab & feed"),
+            subtitle = I18n.t("shorts_suggestions_sub", "Show Shorts in navigation & feed"),
             checked = ShortsSuggestionSettings.enabled,
             onCheckedChange = { ShortsSuggestionSettings.set(it) },
         )
+    }
 
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f))
-
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = I18n.t("sponsorblock", "SponsorBlock"),
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-            color = c.onSurface,
+    SettingsGroupLabel(I18n.t("quality", "Video Quality"))
+    SettingsInsetCard {
+        SettingsNavRow(
+            icon = Icons.Rounded.HighQuality,
+            badgeColor = Color(0xFFFF2D55),
+            title = I18n.t("video_quality", "Video Quality"),
+            value = QualityPreference.videoQualityDisplay,
+            onClick = { showVideoQualityDialog = true },
         )
-        Spacer(Modifier.height(1.dp))
-        SettingsSwitchRow(
-            title = I18n.t("auto_skip_segments", "Automatically skip segments"),
-            subtitle = I18n.t("auto_skip_sub", "Choose what happens for each type"),
+        SettingsInsetDivider()
+        SettingsNavRow(
+            icon = Icons.Rounded.HighQuality,
+            badgeColor = Color(0xFFFF6482),
+            title = I18n.t("shorts_quality", "Shorts Quality"),
+            value = QualityPreference.shortsQualityDisplay,
+            onClick = { showShortsQualityDialog = true },
+        )
+        SettingsInsetDivider()
+        SettingsToggleRow(
+            icon = Icons.Rounded.AutoAwesome,
+            badgeColor = Color(0xFFAF52DE),
+            title = I18n.t("hdr_playback", "HDR Playback"),
+            subtitle = I18n.t("hdr_playback_sub", "Use HDR when supported"),
+            checked = QualityPreference.hdrEnabled,
+            onCheckedChange = { QualityPreference.applyHdrEnabled(it) },
+        )
+    }
+
+    SettingsGroupLabel(I18n.t("sponsorblock", "SponsorBlock"))
+    SettingsInsetCard {
+        SettingsToggleRow(
+            icon = Icons.Rounded.Shield,
+            badgeColor = Color(0xFF34C759),
+            title = I18n.t("auto_skip_segments", "Skip sponsor segments"),
+            subtitle = I18n.t("auto_skip_sub", "Automatically handle sponsors & intros"),
             checked = SponsorBlock.enabled,
             onCheckedChange = SponsorBlock::updateEnabled,
         )
-
-        if (SponsorBlock.enabled) {
-            HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f))
-            Column(modifier = Modifier.padding(vertical = 6.dp)) {
+        AnimatedVisibility(
+            visible = SponsorBlock.enabled,
+            enter = expandVertically(tween(240)) + fadeIn(tween(180)),
+            exit = shrinkVertically(tween(200)) + fadeOut(tween(140)),
+        ) {
+            Column {
                 SponsorBlock.Category.entries.forEach { category ->
+                    SettingsInsetDivider(startInset = 16.dp)
                     val current = SponsorBlock.actionFor(category)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(horizontal = 16.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
                             Modifier
-                                .padding(end = 8.dp)
-                                .size(6.dp)
+                                .size(8.dp)
                                 .clip(CircleShape)
-                                .background(category.color)
+                                .background(category.color),
                         )
-                        Column(Modifier.weight(1f)) {
-                            Text(category.displayLabel, fontWeight = FontWeight.Medium, fontSize = 12.sp, maxLines = 2)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = category.displayLabel,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = c.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(c.surfaceContainerHigh)
+                                .padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
                             SponsorBlock.Action.entries.forEach { action ->
                                 val on = action == current
+                                val bg by animateColorAsState(
+                                    if (on) {
+                                        if (isDarkTheme()) c.surfaceContainerHighest else Color.White
+                                    } else Color.Transparent,
+                                    tween(160),
+                                    label = "sbActionBg",
+                                )
                                 Box(
                                     modifier = Modifier
-                                        .pressable { SponsorBlock.setAction(category, action) }
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(if (on) c.secondaryContainer else Color.Transparent)
-                                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                                        .background(bg)
+                                        .pressable(pressedScale = 0.94f) { SponsorBlock.setAction(category, action) }
+                                        .padding(horizontal = 8.dp, vertical = 5.dp),
                                 ) {
                                     Text(
-                                        action.displayLabel,
-                                        color = if (on) c.onSecondaryContainer else c.onSurfaceVariant,
+                                        text = action.displayLabel,
+                                        color = if (on) c.onSurface else c.onSurfaceVariant,
                                         fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                                        fontSize = 10.sp
+                                        fontSize = 11.sp,
                                     )
                                 }
                             }
@@ -1397,54 +840,15 @@ private fun GeneralModificationContent(context: Context) {
                 }
             }
         }
+    }
 
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f), modifier = Modifier.padding(vertical = 8.dp))
-
-        Text(
-            text = I18n.t("quality", "Quality"),
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-            color = c.onSurface,
-        )
-        Spacer(Modifier.height(2.dp))
-
-        SettingsClickRow(
-            title = I18n.t("video_quality", "Video Quality"),
-            subtitle = QualityPreference.videoQualityDisplay,
-            onClick = { showVideoQualityDialog = true },
-        )
-
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f))
-
-        SettingsClickRow(
-            title = I18n.t("shorts_quality", "Shorts Quality"),
-            subtitle = QualityPreference.shortsQualityDisplay,
-            onClick = { showShortsQualityDialog = true },
-        )
-
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f))
-
-        SettingsSwitchRow(
-            title = I18n.t("hdr_playback", "HDR playback"),
-            subtitle = I18n.t("hdr_playback_sub", "Play HDR when available. Turn off if HDR makes the screen too bright or drains battery."),
-            checked = QualityPreference.hdrEnabled,
-            onCheckedChange = { QualityPreference.applyHdrEnabled(it) },
-        )
-
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f), modifier = Modifier.padding(vertical = 8.dp))
-
-        Text(
-            text = I18n.t("downloads", "Downloads"),
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-            color = c.onSurface,
-        )
-        Spacer(Modifier.height(2.dp))
-
-        val currentPath = Downloads.currentDownloadDir.absolutePath
-        SettingsClickRow(
-            title = I18n.t("select_download_folder", "Select Download folder"),
-            subtitle = currentPath,
+    SettingsGroupLabel(I18n.t("downloads", "Downloads"))
+    SettingsInsetCard {
+        SettingsNavRow(
+            icon = Icons.Rounded.FolderOpen,
+            badgeColor = Color(0xFF0A84FF),
+            title = I18n.t("select_download_folder", "Download Location"),
+            subtitle = Downloads.currentDownloadDir.absolutePath,
             onClick = { showFolderDialog = true },
         )
     }
@@ -1462,7 +866,7 @@ private fun GeneralModificationContent(context: Context) {
                 QualityPreference.setSpecificVideoQuality(it)
                 showVideoQualityDialog = false
             },
-            onDismiss = { showVideoQualityDialog = false }
+            onDismiss = { showVideoQualityDialog = false },
         )
     }
 
@@ -1479,7 +883,7 @@ private fun GeneralModificationContent(context: Context) {
                 QualityPreference.setSpecificShortsQuality(it)
                 showShortsQualityDialog = false
             },
-            onDismiss = { showShortsQualityDialog = false }
+            onDismiss = { showShortsQualityDialog = false },
         )
     }
 
@@ -1491,32 +895,32 @@ private fun GeneralModificationContent(context: Context) {
                 showFolderDialog = false
             },
             onSelectMusic = {
-                val musicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "YTXTube")
+                val musicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "OurTube")
                 Downloads.setCustomDownloadDir(musicDir)
                 showFolderDialog = false
             },
             onCustomPick = {
                 runCatching {
-                    val initialUri = Uri.fromFile(Downloads.currentDownloadDir)
-                    folderPicker.launch(initialUri)
+                    folderPicker.launch(Uri.fromFile(Downloads.currentDownloadDir))
                 }.onFailure {
                     folderPicker.launch(null)
                 }
                 showFolderDialog = false
             },
-            onDismiss = { showFolderDialog = false }
+            onDismiss = { showFolderDialog = false },
         )
     }
 }
+
 private data class StorageData(
     val deviceTotal: Long,
     val deviceUsed: Long,
     val deviceFree: Long,
-    val ytxApp: Long,
-    val ytxCache: Long,
-    val ytxDownloads: Long,
-    val ytxData: Long,
-    val ytxTotal: Long,
+    val appSize: Long,
+    val cacheSize: Long,
+    val downloadsSize: Long,
+    val dataSize: Long,
+    val totalAppUsed: Long,
 )
 
 private fun getFolderSize(dir: File?): Long {
@@ -1533,66 +937,58 @@ private fun formatStorageBytes(bytes: Long): String {
     val units = arrayOf("B", "KB", "MB", "GB", "TB")
     val digitGroups = (Math.log10(bytes.toDouble()) / Math.log10(1024.0)).toInt().coerceIn(0, units.size - 1)
     val value = bytes / Math.pow(1024.0, digitGroups.toDouble())
-    return if (digitGroups >= 3) {
-        "%.1f %s".format(value, units[digitGroups])
-    } else {
-        "%.0f %s".format(value, units[digitGroups])
-    }
+    return if (digitGroups >= 3) "%.1f %s".format(value, units[digitGroups])
+    else "%.0f %s".format(value, units[digitGroups])
 }
 
 private var cachedStorageData: StorageData? = null
 
-private fun fastStorageData(): StorageData {
-    return runCatching {
-        val stat = StatFs(Environment.getDataDirectory().path)
-        val total = stat.totalBytes
-        val free = stat.availableBytes
-        val used = (total - free).coerceAtLeast(0L)
-        StorageData(
-            deviceTotal = total,
-            deviceUsed = used,
-            deviceFree = free,
-            ytxApp = cachedStorageData?.ytxApp ?: 18_000_000L,
-            ytxCache = cachedStorageData?.ytxCache ?: 0L,
-            ytxDownloads = cachedStorageData?.ytxDownloads ?: 0L,
-            ytxData = cachedStorageData?.ytxData ?: 0L,
-            ytxTotal = cachedStorageData?.ytxTotal ?: 18_000_000L,
-        )
-    }.getOrDefault(
-        cachedStorageData ?: StorageData(128_000_000_000L, 45_000_000_000L, 83_000_000_000L, 18_000_000L, 0L, 0L, 0L, 18_000_000L)
+private fun fastStorageData(): StorageData = runCatching {
+    val stat = StatFs(Environment.getDataDirectory().path)
+    val total = stat.totalBytes
+    val free = stat.availableBytes
+    val used = (total - free).coerceAtLeast(0L)
+    StorageData(
+        deviceTotal = total,
+        deviceUsed = used,
+        deviceFree = free,
+        appSize = cachedStorageData?.appSize ?: 18_000_000L,
+        cacheSize = cachedStorageData?.cacheSize ?: 0L,
+        downloadsSize = cachedStorageData?.downloadsSize ?: 0L,
+        dataSize = cachedStorageData?.dataSize ?: 0L,
+        totalAppUsed = cachedStorageData?.totalAppUsed ?: 18_000_000L,
     )
-}
+}.getOrDefault(
+    cachedStorageData ?: StorageData(128_000_000_000L, 45_000_000_000L, 83_000_000_000L, 18_000_000L, 0L, 0L, 0L, 18_000_000L),
+)
 
-private fun calculateStorageData(context: Context): StorageData {
-    return runCatching {
-        val stat = StatFs(Environment.getDataDirectory().path)
-        val total = stat.totalBytes
-        val free = stat.availableBytes
-        val used = (total - free).coerceAtLeast(0L)
-
-        val appSize = runCatching { File(context.packageCodePath).length() }.getOrDefault(18_000_000L)
-        val cacheSize = getFolderSize(context.cacheDir) + (context.externalCacheDir?.let { getFolderSize(it) } ?: 0L)
-        val downloadsSize = getFolderSize(Downloads.currentDownloadDir)
-        val dataSize = getFolderSize(context.filesDir)
-
-        StorageData(
-            deviceTotal = total,
-            deviceUsed = used,
-            deviceFree = free,
-            ytxApp = appSize,
-            ytxCache = cacheSize,
-            ytxDownloads = downloadsSize,
-            ytxData = dataSize,
-            ytxTotal = appSize + cacheSize + downloadsSize + dataSize,
-        )
-    }.getOrDefault(
-        StorageData(128_000_000_000L, 45_000_000_000L, 83_000_000_000L, 18_000_000L, 24_000_000L, 0L, 10_000_000L, 52_000_000L)
+private fun calculateStorageData(context: Context): StorageData = runCatching {
+    val stat = StatFs(Environment.getDataDirectory().path)
+    val total = stat.totalBytes
+    val free = stat.availableBytes
+    val used = (total - free).coerceAtLeast(0L)
+    val appSize = runCatching { File(context.packageCodePath).length() }.getOrDefault(18_000_000L)
+    val cacheSize = getFolderSize(context.cacheDir) + (context.externalCacheDir?.let { getFolderSize(it) } ?: 0L)
+    val downloadsSize = getFolderSize(Downloads.currentDownloadDir)
+    val dataSize = getFolderSize(context.filesDir)
+    StorageData(
+        deviceTotal = total,
+        deviceUsed = used,
+        deviceFree = free,
+        appSize = appSize,
+        cacheSize = cacheSize,
+        downloadsSize = downloadsSize,
+        dataSize = dataSize,
+        totalAppUsed = appSize + cacheSize + downloadsSize + dataSize,
     )
-}
+}.getOrDefault(
+    StorageData(128_000_000_000L, 45_000_000_000L, 83_000_000_000L, 18_000_000L, 24_000_000L, 0L, 10_000_000L, 52_000_000L),
+)
 
 @Composable
-private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
+private fun StorageSettingsPage(context: Context) {
     val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
     val scope = rememberCoroutineScope()
     var storageData by remember { mutableStateOf(cachedStorageData ?: fastStorageData()) }
     var isCalculating by remember { mutableStateOf(cachedStorageData == null) }
@@ -1615,177 +1011,201 @@ private fun StorageUsageContent(context: Context, onCacheCleared: () -> Unit) {
     val freeGb = storageData.deviceFree / 1_000_000_000.0
     val progress = (storageData.deviceUsed.toFloat() / storageData.deviceTotal.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
 
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(
-            text = I18n.t("device_storage", "Device storage"),
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 14.sp,
-            color = c.onSurface,
-        )
-        Spacer(Modifier.height(8.dp))
+    var animatedTarget by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(progress) { animatedTarget = progress }
+    val animatedProgress by animateFloatAsState(
+        targetValue = animatedTarget,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 240f),
+        label = "deviceStorageProgress",
+    )
 
-        var animatedTarget by remember { mutableFloatStateOf(0f) }
-        LaunchedEffect(progress) {
-            animatedTarget = progress
-        }
-        val animatedProgress by animateFloatAsState(
-            targetValue = animatedTarget,
-            animationSpec = spring(dampingRatio = 0.72f, stiffness = 260f),
-            label = "storageProgress",
-        )
+    Spacer(Modifier.height(6.dp))
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(11.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(c.surfaceContainerHigh),
-        ) {
+    SettingsGroupLabel(I18n.t("device_storage", "Device Storage"))
+    SettingsInsetCard {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Column {
+                    Text(
+                        text = "${"%.1f".format(usedGb)} GB",
+                        fontFamily = RoundedHeavy,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 26.sp,
+                        letterSpacing = (-0.5).sp,
+                        color = c.onSurface,
+                    )
+                    Text(
+                        text = "${I18n.t("used_of", "used of")} ${"%.1f".format(totalGb)} GB",
+                        fontSize = 13.sp,
+                        color = c.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = "${"%.1f".format(freeGb)} GB ${I18n.t("free", "free")}",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = c.primary,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(fraction = animatedProgress)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                c.primary,
-                                c.tertiary,
-                                c.secondary,
-                            )
-                        )
-                    )
-            )
-        }
-
-        Spacer(Modifier.height(6.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = "${"%.1f".format(usedGb)} GB ${I18n.t("used_of", "used of")} ${"%.1f".format(totalGb)} GB",
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Medium,
-                color = c.onSurface,
-            )
-            Text(
-                text = "${"%.1f".format(freeGb)} GB ${I18n.t("free", "free")}",
-                fontSize = 11.5.sp,
-                color = c.onSurfaceVariant,
-            )
-        }
-
-        HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f), modifier = Modifier.padding(vertical = 12.dp))
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = I18n.t("used_by_ytxtube", "Used by YTXTube"),
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                color = c.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            if (isCalculating) {
-                CircularProgressIndicator(
-                    color = c.primary,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(13.dp)
+                    .fillMaxWidth()
+                    .height(12.dp)
+                    .clip(CircleShape)
+                    .background(c.surfaceContainerHigh),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction = animatedProgress)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(c.primary, c.secondary, c.tertiary),
+                            ),
+                        ),
                 )
-                Spacer(Modifier.width(6.dp))
             }
         }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = "${I18n.t("total_space", "Total space")}: ${if (isCalculating && storageData.ytxTotal <= 18_000_000L) "..." else formatStorageBytes(storageData.ytxTotal)}",
-            fontSize = 12.sp,
-            color = c.primary,
-            fontWeight = FontWeight.SemiBold,
+    }
+
+    SettingsGroupLabel(I18n.t("used_by_ytxtube", "Used by OurTube"))
+    SettingsInsetCard {
+        StorageStatRow(
+            dotColor = c.primary,
+            label = I18n.t("app_core_engine", "App & Core Engine"),
+            sizeStr = formatStorageBytes(storageData.appSize),
         )
-
-        Spacer(Modifier.height(10.dp))
-
-        StorageItemRow(label = I18n.t("app_core_engine", "App & Core engine"), sizeStr = formatStorageBytes(storageData.ytxApp))
-        StorageItemRow(label = I18n.t("stream_video_cache", "Stream & video cache"), sizeStr = if (isCalculating && storageData.ytxCache == 0L) "..." else formatStorageBytes(storageData.ytxCache))
-        StorageItemRow(label = I18n.t("downloaded_media", "Downloaded videos & music"), sizeStr = if (isCalculating && storageData.ytxDownloads == 0L) "..." else formatStorageBytes(storageData.ytxDownloads))
-        StorageItemRow(label = I18n.t("saved_offline_data", "Saved offline data & config"), sizeStr = if (isCalculating && storageData.ytxData == 0L) "..." else formatStorageBytes(storageData.ytxData))
-
-        Spacer(Modifier.height(14.dp))
-
-        Box(
+        SettingsInsetDivider(startInset = 36.dp)
+        StorageStatRow(
+            dotColor = Color(0xFFFF9500),
+            label = I18n.t("stream_video_cache", "Stream & Video Cache"),
+            sizeStr = if (isCalculating && storageData.cacheSize == 0L) "…" else formatStorageBytes(storageData.cacheSize),
+        )
+        SettingsInsetDivider(startInset = 36.dp)
+        StorageStatRow(
+            dotColor = Color(0xFF34C759),
+            label = I18n.t("downloaded_media", "Downloaded Media"),
+            sizeStr = if (isCalculating && storageData.downloadsSize == 0L) "…" else formatStorageBytes(storageData.downloadsSize),
+        )
+        SettingsInsetDivider(startInset = 36.dp)
+        StorageStatRow(
+            dotColor = Color(0xFFAF52DE),
+            label = I18n.t("saved_offline_data", "Offline Data & Settings"),
+            sizeStr = if (isCalculating && storageData.dataSize == 0L) "…" else formatStorageBytes(storageData.dataSize),
+        )
+        SettingsInsetDivider(startInset = 16.dp)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF2E1517))
-                .pressable(enabled = !isClearing) {
-                    isClearing = true
-                    scope.launch {
-                        withContext(Dispatchers.IO) {
-                            StreamCache.invalidateAll()
-                            Downloads.deleteAllDownloadsAndWork()
-                            runCatching {
-                                context.cacheDir.deleteRecursively()
-                                context.externalCacheDir?.deleteRecursively()
-                            }
-                            val fresh = calculateStorageData(context)
-                            cachedStorageData = fresh
-                            withContext(Dispatchers.Main) {
-                                storageData = fresh
-                                isClearing = false
-                                clearedNotice = I18n.t("cache_cleared_notice", "Cache & downloads cleared!")
-                                onCacheCleared()
-                            }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = I18n.t("total_space", "Total Used"),
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = c.onSurface,
+                )
+                if (isCalculating) {
+                    Spacer(Modifier.width(8.dp))
+                    CircularProgressIndicator(
+                        color = c.primary,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+            Text(
+                text = if (isCalculating && storageData.totalAppUsed <= 18_000_000L) "…" else formatStorageBytes(storageData.totalAppUsed),
+                fontSize = 14.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = c.primary,
+            )
+        }
+    }
+
+    Spacer(Modifier.height(22.dp))
+
+    val dangerFg = if (dark) Color(0xFFFF453A) else Color(0xFFD92D20)
+    val dangerBg = if (dark) Color(0xFF3A1A1A) else Color(0xFFFFEBEA)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(dangerBg)
+            .pressable(enabled = !isClearing) {
+                isClearing = true
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        StreamCache.invalidateAll()
+                        Downloads.deleteAllDownloadsAndWork()
+                        runCatching {
+                            context.cacheDir.deleteRecursively()
+                            context.externalCacheDir?.deleteRecursively()
+                        }
+                        val fresh = calculateStorageData(context)
+                        cachedStorageData = fresh
+                        withContext(Dispatchers.Main) {
+                            storageData = fresh
+                            isClearing = false
+                            clearedNotice = I18n.t("cache_cleared_notice", "Cache & downloads cleared")
                         }
                     }
                 }
-                .padding(vertical = 9.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (isClearing) {
-                    CircularProgressIndicator(
-                        color = Color(0xFFEF5350),
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(15.dp)
-                    )
-                } else {
-                    Icon(
-                        Icons.Rounded.Delete,
-                        contentDescription = null,
-                        tint = Color(0xFFEF5350),
-                        modifier = Modifier.size(15.dp),
-                    )
-                }
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = clearedNotice ?: I18n.t("clear_cache_downloads", "Clear YTXTube Cache & Downloads"),
-                    color = Color(0xFFEF5350),
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 12.5.sp,
-                )
             }
+            .padding(vertical = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (isClearing) {
+                CircularProgressIndicator(color = dangerFg, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+            } else {
+                Icon(Icons.Rounded.DeleteOutline, null, tint = dangerFg, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = clearedNotice ?: I18n.t("clear_cache_downloads", "Clear Cache & Downloads"),
+                color = dangerFg,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 14.5.sp,
+            )
         }
     }
 }
 
 @Composable
-private fun StorageItemRow(label: String, sizeStr: String) {
+private fun StorageStatRow(dotColor: Color, label: String, sizeStr: String) {
     val c = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, fontSize = 12.sp, color = c.onSurfaceVariant)
-        Text(sizeStr, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = c.onSurface)
+        Box(Modifier.size(10.dp).clip(CircleShape).background(dotColor))
+        Spacer(Modifier.width(10.dp))
+        Text(label, fontSize = 14.sp, color = c.onSurface, modifier = Modifier.weight(1f))
+        Text(sizeStr, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = c.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
+private fun LanguageSettingsPage(
+    context: Context,
+    contentPadding: PaddingValues,
+    onSelected: () -> Unit,
+) {
     val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
     var searchQuery by remember { mutableStateOf("") }
     val currentCode = LanguageSettings.currentCode
     val filteredLanguages = remember(searchQuery) {
@@ -1794,50 +1214,50 @@ private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
         } else {
             LanguageSettings.ALL_LANGUAGES.filter {
                 it.name.contains(searchQuery, ignoreCase = true) ||
-                it.nativeName.contains(searchQuery, ignoreCase = true) ||
-                it.code.contains(searchQuery, ignoreCase = true)
+                    it.nativeName.contains(searchQuery, ignoreCase = true) ||
+                    it.code.contains(searchQuery, ignoreCase = true)
             }
         }
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+    ) {
+        Spacer(Modifier.height(4.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(c.surfaceContainerLow)
-                .border(1.dp, c.onSurface.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .background(if (dark) c.surfaceContainer else c.surfaceContainerHigh)
+                .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 Icons.Rounded.Search,
                 contentDescription = "Search",
-                tint = c.onSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.size(18.dp),
+                tint = c.onSurfaceVariant,
+                modifier = Modifier.size(19.dp),
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(10.dp))
             BasicTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                textStyle = TextStyle(
-                    color = c.onSurface,
-                    fontSize = 13.5.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
+                textStyle = TextStyle(color = c.onSurface, fontSize = 15.sp),
                 cursorBrush = SolidColor(c.primary),
                 singleLine = true,
                 modifier = Modifier.weight(1f),
                 decorationBox = { innerTextField ->
                     if (searchQuery.isEmpty()) {
                         Text(
-                            text = I18n.t("search_languages", "Search languages..."),
-                            color = c.onSurfaceVariant.copy(alpha = 0.5f),
-                            fontSize = 13.5.sp,
+                            text = I18n.t("search_languages", "Search languages…"),
+                            color = c.onSurfaceVariant.copy(alpha = 0.7f),
+                            fontSize = 15.sp,
                         )
                     }
                     innerTextField()
-                }
+                },
             )
             if (searchQuery.isNotEmpty()) {
                 Icon(
@@ -1845,68 +1265,70 @@ private fun LanguageContent(context: Context, onLanguageSelected: () -> Unit) {
                     contentDescription = "Clear",
                     tint = c.onSurfaceVariant,
                     modifier = Modifier
-                        .size(16.dp)
+                        .size(18.dp)
                         .clickable { searchQuery = "" },
                 )
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(14.dp))
 
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 380.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .weight(1f),
+            contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 36.dp),
         ) {
-            items(filteredLanguages, key = { it.code }) { item ->
+            itemsIndexed(filteredLanguages, key = { _, item -> item.code }) { index, item ->
+                val isFirst = index == 0
+                val isLast = index == filteredLanguages.lastIndex
                 val isSelected = currentCode.equals(item.code, ignoreCase = true)
-                Row(
+                val shape = RoundedCornerShape(
+                    topStart = if (isFirst) 20.dp else 0.dp,
+                    topEnd = if (isFirst) 20.dp else 0.dp,
+                    bottomStart = if (isLast) 20.dp else 0.dp,
+                    bottomEnd = if (isLast) 20.dp else 0.dp,
+                )
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(if (isSelected) c.primary.copy(alpha = 0.14f) else c.surfaceContainerLow.copy(alpha = 0.5f))
-                        .border(
-                            width = 1.dp,
-                            color = if (isSelected) c.primary.copy(alpha = 0.5f) else Color.Transparent,
-                            shape = RoundedCornerShape(14.dp)
-                        )
-                        .clickable {
-                            LanguageSettings.choose(context, item.code)
-                            onLanguageSelected()
-                        }
-                        .padding(horizontal = 14.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                        .clip(shape)
+                        .background(if (dark) c.surfaceContainerLow else c.surfaceContainerLowest),
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = item.nativeName,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                            fontSize = 14.sp,
-                            color = if (isSelected) c.primary else c.onSurface,
-                        )
-                        Text(
-                            text = if (item.code == "auto") I18n.t("follow_system", "Follow device language") else item.name,
-                            fontSize = 11.5.sp,
-                            color = c.onSurfaceVariant.copy(alpha = 0.75f),
-                        )
-                    }
-                    if (isSelected) {
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(c.primary),
-                            contentAlignment = Alignment.Center,
-                        ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .pressable(pressedScale = 0.99f) {
+                                LanguageSettings.choose(context, item.code)
+                                onSelected()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = item.nativeName,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                fontSize = 15.5.sp,
+                                color = if (isSelected) c.primary else c.onSurface,
+                            )
+                            Text(
+                                text = if (item.code == "auto") I18n.t("follow_system", "Follow device language") else item.name,
+                                fontSize = 12.5.sp,
+                                color = c.onSurfaceVariant,
+                            )
+                        }
+                        if (isSelected) {
                             Icon(
                                 Icons.Rounded.Check,
                                 contentDescription = "Selected",
-                                tint = c.onPrimary,
-                                modifier = Modifier.size(15.dp),
+                                tint = c.primary,
+                                modifier = Modifier.size(20.dp),
                             )
                         }
+                    }
+                    if (!isLast) {
+                        SettingsInsetDivider(startInset = 16.dp)
                     }
                 }
             }
@@ -1926,57 +1348,49 @@ private fun SettingsProfileCard(
     val activeId = Account.activeAccountId
     var expanded by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(c.surfaceContainerHigh)
-            .padding(vertical = 2.dp)
-    ) {
+    SettingsInsetCard {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .pressable {
+                .pressable(pressedScale = 0.99f) {
                     if (profile == null) onSignIn() else expanded = !expanded
                 }
-                .padding(horizontal = 14.dp, vertical = 11.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AnimatedContent(
                 targetState = profile,
                 modifier = Modifier.weight(1f),
                 transitionSpec = {
-                    (fadeIn(tween(240)) + slideInVertically(tween(300)) { it / 8 }) togetherWith
-                        (fadeOut(tween(160)) + slideOutVertically(tween(200)) { -it / 8 })
+                    (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 10 }) togetherWith
+                        (fadeOut(tween(150)) + slideOutVertically(tween(180)) { -it / 10 })
                 },
-                label = "accountHeader",
+                label = "accountProfileHeader",
             ) { current ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (current?.avatar != null) {
-                        ChannelAvatar(current.avatar, current.name, size = 44)
+                        ChannelAvatar(current.avatar, current.name, size = 50)
                     } else {
                         Box(
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(50.dp)
                                 .clip(CircleShape)
-                                .background(c.surfaceContainerHighest),
+                                .background(c.primaryContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.AccountCircle,
+                                Icons.Rounded.AccountCircle,
                                 contentDescription = null,
-                                tint = c.onSurfaceVariant,
-                                modifier = Modifier.size(28.dp),
+                                tint = c.primary,
+                                modifier = Modifier.size(30.dp),
                             )
                         }
                     }
-
-                    Spacer(Modifier.width(12.dp))
-
+                    Spacer(Modifier.width(14.dp))
                     val displayName = when {
                         current?.name != null && Account.isCleanAccountName(current.name) -> current.name
                         !current?.handle.isNullOrBlank() -> current!!.handle!!
-                        else -> "YouTube account"
+                        else -> "Sign in to OurTube"
                     }
                     val subtitleText = when {
                         current != null -> {
@@ -1984,56 +1398,59 @@ private fun SettingsProfileCard(
                             if (!h.isNullOrBlank() && h != displayName) h
                             else "${accounts.size} account${if (accounts.size == 1) "" else "s"}"
                         }
-                        else -> "Sign in to sync your account"
+                        else -> "Sync subscriptions, history & playlists"
                     }
-
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = displayName,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp,
+                            fontFamily = RoundedHeavy,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 17.sp,
                             color = c.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        Spacer(Modifier.height(1.dp))
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             text = subtitleText,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             color = c.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
             }
 
             if (profile == null) {
-                Text(
-                    "Sign in",
-                    modifier = Modifier.pressable(onClick = onSignIn).padding(8.dp),
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    color = c.primary,
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(c.primary)
+                        .pressable(onClick = onSignIn)
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                ) {
+                    Text("Sign in", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = c.onPrimary)
+                }
             } else {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.NavigateNext,
+                    imageVector = Icons.Rounded.ChevronRight,
                     contentDescription = if (expanded) "Hide accounts" else "Switch account",
-                    tint = c.onSurfaceVariant.copy(alpha = 0.5f),
+                    tint = c.onSurfaceVariant.copy(alpha = 0.55f),
                     modifier = Modifier
-                        .padding(4.dp)
-                        .size(18.dp)
-                        .graphicsLayer {
-                            rotationZ = if (expanded) 90f else 0f
-                        },
+                        .size(20.dp)
+                        .graphicsLayer { rotationZ = if (expanded) 90f else 0f },
                 )
             }
         }
 
         AnimatedVisibility(
             visible = expanded && profile != null,
-            enter = fadeIn(tween(180)) + expandVertically(tween(260)),
-            exit = fadeOut(tween(140)) + shrinkVertically(tween(200)),
+            enter = fadeIn(tween(180)) + expandVertically(tween(240)),
+            exit = fadeOut(tween(140)) + shrinkVertically(tween(180)),
         ) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 6.dp)) {
-                HorizontalDivider(color = c.onSurface.copy(alpha = 0.08f), modifier = Modifier.padding(bottom = 6.dp))
+            Column(Modifier.fillMaxWidth()) {
+                SettingsInsetDivider(startInset = 16.dp)
                 accounts.forEach { account ->
                     SettingsAccountRow(
                         account = account,
@@ -2049,47 +1466,29 @@ private fun SettingsProfileCard(
                         },
                     )
                 }
-
+                SettingsInsetDivider(startInset = 56.dp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp)
-                        .clip(RoundedCornerShape(12.dp))
                         .pressable(onClick = onSignIn)
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(c.surfaceContainerHighest),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Rounded.Add, null, tint = c.primary, modifier = Modifier.size(18.dp))
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text("Add account", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = c.primary)
+                    IconBadge(Icons.Rounded.Add, c.primary)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Add account", fontWeight = FontWeight.Medium, fontSize = 15.sp, color = c.primary)
                 }
-
+                SettingsInsetDivider(startInset = 56.dp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
                         .pressable(onClick = onRequestSignOut)
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(c.surfaceContainerHighest),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.Logout,
-                            null,
-                            tint = c.error,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text("Sign out", fontWeight = FontWeight.Medium, fontSize = 13.sp, color = c.error)
+                    IconBadge(Icons.AutoMirrored.Rounded.Logout, c.error)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Sign out", fontWeight = FontWeight.Medium, fontSize = 15.sp, color = c.error)
                 }
             }
         }
@@ -2104,38 +1503,24 @@ private fun SettingsAccountRow(
     onRemove: (() -> Unit)?,
 ) {
     val c = MaterialTheme.colorScheme
-    val background by animateColorAsState(
-        targetValue = if (active) c.primaryContainer.copy(alpha = 0.55f) else Color.Transparent,
-        animationSpec = tween(260),
-        label = "accountBackground",
-    )
-    val activeProgress by animateFloatAsState(
-        targetValue = if (active) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
-        label = "accountActive",
-    )
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(background)
-            .pressable(onClick = onSwitch)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .pressable(pressedScale = 0.99f, onClick = onSwitch)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (account.avatar != null) {
-            ChannelAvatar(account.avatar, account.name, size = 32)
+            ChannelAvatar(account.avatar, account.name, size = 34)
         } else {
             Box(
-                Modifier.size(32.dp).clip(CircleShape).background(c.surfaceContainerHigh),
+                Modifier.size(34.dp).clip(CircleShape).background(c.surfaceContainerHigh),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Rounded.AccountCircle, null, tint = c.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         val displayName = when {
             Account.isCleanAccountName(account.name) -> account.name
             !account.email.isNullOrBlank() -> account.email
@@ -2147,46 +1532,179 @@ private fun SettingsAccountRow(
             account.email != null && account.email != displayName -> account.email
             else -> null
         }
-
         Column(Modifier.weight(1f)) {
-            Text(displayName, fontWeight = FontWeight.Medium, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(displayName, fontWeight = FontWeight.Medium, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             handleText?.let {
-                Text(it, fontSize = 11.sp, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(it, fontSize = 12.sp, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (active) {
-            Box(
-                Modifier
-                    .size(20.dp)
-                    .graphicsLayer {
-                        scaleX = activeProgress
-                        scaleY = activeProgress
-                        alpha = activeProgress
-                    }
-                    .clip(CircleShape)
-                    .background(c.primary),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.Check, "Active account", tint = c.onPrimary, modifier = Modifier.size(13.dp))
-            }
+            Icon(Icons.Rounded.Check, "Active", tint = c.primary, modifier = Modifier.size(19.dp))
         } else if (onRemove != null) {
             Box(
-                Modifier
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .pressable(onClick = onRemove),
+                Modifier.size(28.dp).clip(CircleShape).pressable(onClick = onRemove),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.Close, "Remove account", tint = c.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                Icon(Icons.Rounded.Close, "Remove", tint = c.onSurfaceVariant, modifier = Modifier.size(16.dp))
             }
         }
     }
 }
 
+/* ───────────────────── Reusable Clean iOS Components ───────────────────── */
+
 @Composable
-private fun SettingsSwitchRow(
+private fun SettingsGroupLabel(title: String) {
+    val c = MaterialTheme.colorScheme
+    Text(
+        text = title.uppercase(),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.6.sp,
+        color = c.onSurfaceVariant.copy(alpha = 0.85f),
+        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 22.dp, bottom = 8.dp),
+    )
+}
+
+@Composable
+private fun SettingsInsetCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (dark) c.surfaceContainerLow else c.surfaceContainerLowest)
+            .border(0.75.dp, c.outlineVariant.copy(alpha = if (dark) 0.5f else 0.7f), shape),
+        content = content,
+    )
+}
+
+@Composable
+private fun SettingsInsetDivider(startInset: Dp = 58.dp) {
+    val c = MaterialTheme.colorScheme
+    HorizontalDivider(
+        modifier = Modifier.padding(start = startInset),
+        thickness = 0.6.dp,
+        color = c.outlineVariant.copy(alpha = 0.75f),
+    )
+}
+
+@Composable
+private fun IconBadge(icon: ImageVector, color: Color) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(color),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+@Composable
+private fun SettingsNavRow(
+    icon: ImageVector,
+    badgeColor: Color,
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
+    value: String? = null,
+    onClick: () -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressable(pressedScale = 0.99f, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = if (subtitle != null) 12.dp else 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBadge(icon, badgeColor)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = c.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(Modifier.height(1.dp))
+                Text(
+                    text = subtitle,
+                    fontSize = 12.5.sp,
+                    lineHeight = 16.sp,
+                    color = c.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (!value.isNullOrBlank()) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = value,
+                fontSize = 14.sp,
+                color = c.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+        Spacer(Modifier.width(4.dp))
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = c.onSurfaceVariant.copy(alpha = 0.45f),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+@Composable
+private fun SettingsInfoRow(
+    icon: ImageVector,
+    badgeColor: Color,
+    title: String,
+    subtitle: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val c = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBadge(icon, badgeColor)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 15.5.sp, fontWeight = FontWeight.Medium, color = c.onSurface)
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(Modifier.height(1.dp))
+                Text(subtitle, fontSize = 12.5.sp, color = c.onSurfaceVariant)
+            }
+        }
+        trailing?.invoke()
+    }
+}
+
+@Composable
+private fun SettingsToggleRow(
+    icon: ImageVector,
+    badgeColor: Color,
+    title: String,
+    subtitle: String? = null,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
@@ -2194,34 +1712,432 @@ private fun SettingsSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .pressable { onCheckedChange(!checked) }
-            .padding(vertical = 9.dp),
+            .pressable(pressedScale = 0.995f) { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = if (subtitle != null) 11.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 12.dp),
-        ) {
+        IconBadge(icon, badgeColor)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f).padding(end = 10.dp)) {
             Text(
                 text = title,
+                fontSize = 15.5.sp,
                 fontWeight = FontWeight.Medium,
-                fontSize = 14.sp,
                 color = c.onSurface,
             )
-            Spacer(Modifier.height(1.dp))
-            Text(
-                text = subtitle,
-                color = c.onSurfaceVariant,
-                fontSize = 11.5.sp,
-                lineHeight = 15.sp,
-            )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(Modifier.height(1.dp))
+                Text(
+                    text = subtitle,
+                    fontSize = 12.5.sp,
+                    lineHeight = 16.sp,
+                    color = c.onSurfaceVariant,
+                )
+            }
         }
-        Spacer(Modifier.width(6.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = c.primary),
+        SoftIosSwitch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun SoftIosSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
+    val trackColor by animateColorAsState(
+        targetValue = if (checked) c.primary else if (dark) Color(0xFF39393D) else Color(0xFFE9E9EB),
+        animationSpec = tween(200),
+        label = "switchTrack",
+    )
+    val thumbOffset by animateDpAsState(
+        targetValue = if (checked) 20.dp else 0.dp,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f),
+        label = "switchThumb",
+    )
+    Box(
+        modifier = Modifier
+            .size(width = 50.dp, height = 30.dp)
+            .clip(CircleShape)
+            .background(trackColor)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { onCheckedChange(!checked) }
+            .padding(3.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .size(24.dp)
+                .shadow(2.dp, CircleShape, clip = false)
+                .clip(CircleShape)
+                .background(Color.White),
         )
+    }
+}
+
+@Composable
+private fun IosSegmentedControl(
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (dark) Color(0xFF232329) else Color(0xFFEFEFF4))
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        options.forEach { (value, label) ->
+            val on = selected == value
+            val bg by animateColorAsState(
+                targetValue = if (on) {
+                    if (dark) Color(0xFF3A3A42) else Color.White
+                } else Color.Transparent,
+                animationSpec = tween(180),
+                label = "segBg",
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .then(if (on && !dark) Modifier.shadow(1.5.dp, RoundedCornerShape(9.dp)) else Modifier)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(bg)
+                    .pressable(pressedScale = 0.96f) { onSelect(value) }
+                    .padding(vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label,
+                    fontSize = 12.5.sp,
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (on) c.onSurface else c.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SoftScrimDialog(
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.36f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun SoftAlertCard(
+    icon: ImageVector,
+    iconTint: Color,
+    iconBg: Color,
+    title: String,
+    body: String,
+    primaryLabel: String,
+    primaryBg: Color,
+    primaryFg: Color,
+    onPrimary: () -> Unit,
+    secondaryLabel: String,
+    onSecondary: () -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
+    val surface = if (dark) c.surfaceContainer else c.surfaceContainerLowest
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 28.dp)
+            .widthIn(max = 330.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(surface)
+            .border(0.75.dp, c.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(26.dp))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) {}
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(iconBg),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = iconTint, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(title, fontFamily = RoundedHeavy, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, color = c.onSurface)
+        Spacer(Modifier.height(6.dp))
+        Text(body, fontSize = 13.5.sp, lineHeight = 19.sp, color = c.onSurfaceVariant, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(22.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.surfaceContainerHigh)
+                    .pressable(onClick = onSecondary)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(secondaryLabel, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, color = c.onSurface)
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(primaryBg)
+                    .pressable(onClick = onPrimary)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(primaryLabel, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp, color = primaryFg)
+            }
+        }
+    }
+}
+
+@Composable
+private fun QualitySelectionDialog(
+    title: String,
+    currentMode: PlaybackQualityMode,
+    currentSpecificHeight: Int?,
+    onSelectMode: (PlaybackQualityMode) -> Unit,
+    onSelectSpecific: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
+    val surface = if (dark) c.surfaceContainer else c.surfaceContainerLowest
+    val specificOptions = listOf(
+        2160 to "2160p · 4K UHD",
+        1440 to "1440p · 2K QHD",
+        1080 to "1080p · Full HD",
+        720 to "720p · HD",
+        480 to "480p · SD",
+        360 to "360p",
+        240 to "240p",
+        144 to "144p",
+    )
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(surface)
+                .border(0.75.dp, c.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(26.dp))
+                .padding(20.dp)
+                .heightIn(max = 520.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text(title, fontFamily = RoundedHeavy, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, color = c.onSurface)
+            Spacer(Modifier.height(2.dp))
+            Text(I18n.t("select_quality_sub", "Choose default playback quality"), fontSize = 13.sp, color = c.onSurfaceVariant)
+            Spacer(Modifier.height(14.dp))
+
+            SettingsInsetCard {
+                listOf(
+                    PlaybackQualityMode.AUTO,
+                    PlaybackQualityMode.HIGH,
+                    PlaybackQualityMode.DATA_SAVER,
+                ).forEachIndexed { idx, mode ->
+                    if (idx > 0) SettingsInsetDivider(startInset = 16.dp)
+                    val selected = mode == currentMode
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .pressable(pressedScale = 0.99f) { onSelectMode(mode) }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                mode.displayLabel,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                fontSize = 14.5.sp,
+                                color = if (selected) c.primary else c.onSurface,
+                            )
+                            Text(mode.displaySubtitle, fontSize = 12.sp, color = c.onSurfaceVariant)
+                        }
+                        if (selected) Icon(Icons.Rounded.Check, null, tint = c.primary, modifier = Modifier.size(19.dp))
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Text(
+                I18n.t("lock_resolution", "Lock resolution").uppercase(),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.6.sp,
+                color = c.onSurfaceVariant,
+                modifier = Modifier.padding(start = 6.dp, bottom = 6.dp),
+            )
+            SettingsInsetCard {
+                specificOptions.forEachIndexed { idx, (res, label) ->
+                    if (idx > 0) SettingsInsetDivider(startInset = 16.dp)
+                    val isChosen = currentMode == PlaybackQualityMode.SPECIFIC && currentSpecificHeight == res
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .pressable(pressedScale = 0.99f) { onSelectSpecific(res) }
+                            .padding(horizontal = 16.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            label,
+                            modifier = Modifier.weight(1f),
+                            fontWeight = if (isChosen) FontWeight.SemiBold else FontWeight.Normal,
+                            fontSize = 14.sp,
+                            color = if (isChosen) c.primary else c.onSurface,
+                        )
+                        if (isChosen) Icon(Icons.Rounded.Check, null, tint = c.primary, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.surfaceContainerHigh)
+                    .pressable(onClick = onDismiss)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(I18n.t("cancel", "Cancel"), color = c.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DownloadFolderSelectionDialog(
+    currentPath: String,
+    onResetDefault: () -> Unit,
+    onSelectMusic: () -> Unit,
+    onCustomPick: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
+    val surface = if (dark) c.surfaceContainer else c.surfaceContainerLowest
+    val defaultDir = Downloads.defaultDownloadDir().absolutePath
+    val musicDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "OurTube").absolutePath
+    val isDefault = currentPath == defaultDir
+    val isMusic = currentPath == musicDir
+    val isCustom = !isDefault && !isMusic
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(surface)
+                .border(0.75.dp, c.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(26.dp))
+                .padding(20.dp),
+        ) {
+            Text(I18n.t("download_location", "Download Location"), fontFamily = RoundedHeavy, fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(currentPath, fontSize = 12.sp, color = c.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(14.dp))
+
+            SettingsInsetCard {
+                FolderChoiceRow(
+                    icon = Icons.Rounded.Download,
+                    badgeColor = Color(0xFF007AFF),
+                    title = "Download/OurTube Downloads",
+                    subtitle = I18n.t("default_dir_sub", "Default public Downloads folder"),
+                    selected = isDefault,
+                    onClick = onResetDefault,
+                )
+                SettingsInsetDivider(startInset = 56.dp)
+                FolderChoiceRow(
+                    icon = Icons.Rounded.MusicNote,
+                    badgeColor = Color(0xFFFF2D55),
+                    title = "Music/OurTube",
+                    subtitle = I18n.t("music_dir_sub", "Dedicated Music folder"),
+                    selected = isMusic,
+                    onClick = onSelectMusic,
+                )
+                SettingsInsetDivider(startInset = 56.dp)
+                FolderChoiceRow(
+                    icon = Icons.Rounded.Storage,
+                    badgeColor = Color(0xFF8E8E93),
+                    title = I18n.t("choose_custom_folder", "Choose Custom Folder…"),
+                    subtitle = if (isCustom) currentPath else I18n.t("custom_dir_sub", "Pick any folder on device"),
+                    selected = isCustom,
+                    onClick = onCustomPick,
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.surfaceContainerHigh)
+                    .pressable(onClick = onDismiss)
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(I18n.t("close", "Close"), color = c.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.5.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderChoiceRow(
+    icon: ImageVector,
+    badgeColor: Color,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .pressable(pressedScale = 0.99f, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconBadge(icon, badgeColor)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                title,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 14.sp,
+                color = if (selected) c.primary else c.onSurface,
+            )
+            Text(subtitle, fontSize = 12.sp, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (selected) Icon(Icons.Rounded.Check, null, tint = c.primary, modifier = Modifier.size(18.dp))
     }
 }

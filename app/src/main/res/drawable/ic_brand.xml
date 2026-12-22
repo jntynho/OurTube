@@ -1,30 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Calm iOS rounded-squircle gradient background -->
+    <path
+        android:pathData="M28,0 L80,0 C95.46,0 108,12.54 108,28 L108,80 C108,95.46 95.46,108 80,108 L28,108 C12.54,108 0,95.46 0,80 L0,28 C0,12.54 12.54,0 28,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108"
+                android:type="linear">
+                <item android:color="#38BDF8" android:offset="0" />
+                <item android:color="#007AFF" android:offset="0.55" />
+                <item android:color="#4F46E5" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Soft glass highlight ring -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M 18,0 L 90,0 C 99.94,0 108,8.06 108,18 L 108,90 C 108,99.94 99.94,108 90,108 L 18,108 C 8.06,108 0,99.94 0,90 L 0,18 C 0,8.06 8.06,0 18,0 Z" />
-    <group
-        android:translateX="-4.350713"
-        android:translateY="-3.231268"
-        android:scaleX="0.11177629"
-        android:scaleY="0.11177629">
-        <group
-            android:rotation="-7"
-            android:pivotX="512"
-            android:pivotY="512">
-            <path
-                android:fillColor="#FF0033"
-                android:pathData="M 446,258 L 698,258 C 765,258 848,326 848,408 L 848,635 C 848,715 803,780 703,780 L 441,780 C 380,780 326,735 326,665 L 326,378 C 326,312 370,258 446,258 Z" />
-            <path
-                android:fillColor="#FF0033"
-                android:pathData="M 302,375 L 245,347 C 222,338 204,346 200,366 C 190,405 186,465 187,525 C 188,595 191,648 196,674 C 202,700 219,708 236,694 L 296,646 C 308,638 312,625 311,612 L 306,430 C 305,414 308,390 302,375 Z" />
-            <path
-                android:fillColor="#000000"
-                android:pathData="M 491,435 C 490,416 509,405 526,415 L 652,483 C 671,494 671,513 653,527 L 531,613 C 514,626 494,615 492,595 Z" />
-        </group>
-    </group>
+        android:fillAlpha="0.16"
+        android:pathData="M54,16 C75,16 92,33 92,54 C92,75 75,92 54,92 C33,92 16,75 16,54 C16,33 33,16 54,16 Z" />
+    <!-- Crisp rounded play triangle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M45,36.5 C45,33.4 48.4,31.5 51,33.1 L73.5,47.6 C76,49.2 76,52.8 73.5,54.4 L51,68.9 C48.4,70.5 45,68.6 45,65.5 Z" />
 </vector>

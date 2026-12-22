@@ -34,30 +34,29 @@ jobs:
         run: ./gradlew :app:assembleRelease --stacktrace
 
       - name: Prepare APK Artifact
-        run: cp app/build/outputs/apk/release/app-release.apk YTXTube.apk
+        run: cp app/build/outputs/apk/release/app-release.apk OurTube.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: YTXTube
-          path: YTXTube.apk
+          name: OurTube
+          path: OurTube.apk
 
       - name: Set Release Title
         id: release_title
         if: startsWith(github.ref, 'refs/tags/')
-        run: echo "title=YTXTube ${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
+        run: echo "title=OurTube ${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT
 
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           name: ${{ steps.release_title.outputs.title }}
-          files: YTXTube.apk
+          files: OurTube.apk
           body: |
-            • Fixed Shorts — plays instantly, no stopping.
-            • Fixed downloads and merging — faster, with proper resume.
-            • Fixed History, Subscriptions and Comments.
-            • Fixed TV remote, Library and player issues.
+            • Complete clean iOS-inspired UI redesign preserving Liquid Glass effects.
+            • Redesigned Settings with inset grouped cards, soft switches, and sub-pages.
+            • Rebranded to OurTube with new icon and calm blue palette.
           draft: false
           prerelease: false
         env:

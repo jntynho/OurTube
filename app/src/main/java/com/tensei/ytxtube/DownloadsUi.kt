@@ -2,6 +2,7 @@ package com.tensei.ytxtube
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -325,15 +326,21 @@ private fun DownloadSectionPill(label: String, count: Int, selected: Boolean, on
 @Composable
 private fun DownloadRow(task: DownloadTask, onOpen: (() -> Unit)?) {
     val c = MaterialTheme.colorScheme
+    val dark = isDarkTheme()
     var menu by remember(task.key) { mutableStateOf(false) }
     val running = task.status == DownloadStatus.Downloading || task.status == DownloadStatus.Queued ||
         task.status == DownloadStatus.Processing
+    val cardShape = RoundedCornerShape(20.dp)
 
     Column(
         Modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 5.dp)
+            .clip(cardShape)
+            .background(if (dark) c.surfaceContainerLow else c.surfaceContainerLowest)
+            .border(0.75.dp, c.outlineVariant.copy(alpha = if (dark) 0.5f else 0.7f), cardShape)
             .pressable(enabled = onOpen != null, pressedScale = 0.985f) { onOpen?.invoke() }
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(12.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Box {
